@@ -1,0 +1,9 @@
+PVS DRC Summary Report
+Top cell: inv
+Run directory: pvs_run
+
+RULECHECK M1.S.1 ....................... TOTAL Result Count = 0     (0)
+RULECHECK M1.W.1 ....................... TOTAL Result Count = 0     (0)
+RULECHECK M2.S.1 ....................... TOTAL Result Count = 0     (0)
+
+TOTAL DRC Results Generated: 0 (0)

@@ -1,0 +1,24 @@
+# BAG3 tech config for the IHP SG13G2 open PDK (AICDO). Lengths in 5 nm resolution units.
+class: "templates_ihp_sg13g2.tech.TechInfoIHPSG13G2"
+
+em:
+  dc_temp: 70
+  rms_dt: 10
+
+mos:
+  width_resolution: 1.0e-9
+  length_resolution: 1.0e-9
+
+# routing grid: layer: [direction, wire width, space]. Metal1 is layer 0 (vertical connection
+# layer of MOSBase), then Metal2..Metal5, TopMetal1, TopMetal2.
+routing_grid:
+  0: [y, 44, 58]      # Metal1, pitch 0.51 um (= contacted poly pitch)
+  1: [x, 40, 44]      # Metal2, pitch 0.42 um
+  2: [y, 40, 62]      # Metal3, pitch 0.51 um
+  3: [x, 40, 128]     # Metal4, pitch 0.84 um
+  4: [y, 40, 164]     # Metal5, pitch 1.02 um
+  5: [x, 328, 328]    # TopMetal1 (1.64 um width / space)
+  6: [y, 400, 400]    # TopMetal2 (2.0 um width / space)
+
+mom_cap: {}
+fill: {}

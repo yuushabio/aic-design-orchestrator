@@ -1,0 +1,47 @@
+HEADER
+"PSFversion" "1.00"
+"simulator" "spectre"
+"version" "21.1.1.100.isr10"
+"date" "7:00:00 PM, Fri Nov 6, 2026"
+"design" "deck.scs"
+"analysis name" "tran1"
+"analysis type" "tran"
+"start" 0.
+"stop" 1e-08
+TYPE
+"node" FLOAT DOUBLE PROP(
+"key" "node"
+"units" "V"
+)
+"branch" FLOAT DOUBLE PROP(
+"key" "branch"
+"units" "A"
+)
+"sweep" FLOAT DOUBLE PROP(
+"key" "sweep"
+"units" "sec"
+)
+SWEEP
+"time" "sweep"
+TRACE
+"in" "node"
+"out" "node"
+"vin:p" "branch"
+VALUE
+"time" 0.
+"in" 0.
+"out" 1.2
+"vin:p" -1.1e-06
+"time" 2.5e-09
+"in" 0.6
+"out" 1.1
+"vin:p" -1.0e-06
+"time" 5e-09
+"in" 1.2
+"out" 0.4
+"vin:p" -9.5e-07
+"time" 1e-08
+"in" 1.2
+"out" 1.0e-02
+"vin:p" -9.0e-07
+END

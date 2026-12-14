@@ -1,0 +1,33 @@
+ **************************************************************************
+                       CALIBRE SYSTEM
+                       LAYOUT VERSUS SCHEMATIC COMPARISON RESULTS
+ **************************************************************************
+
+ LAYOUT NAME:   /work/inv.gds ('inv')
+ SOURCE NAME:   /work/inv.cdl ('inv')
+
+ **************************************************************************
+                               OVERALL COMPARISON RESULTS
+
+                  #       ###################################       #
+                  #       #                                 #       #
+                  #       #          CORRECT                #       #
+                  #       #                                 #       #
+                  #       ###################################       #
+
+ **************************************************************************
+
+ INITIAL NUMBERS OF OBJECTS
+ --------------------------
+                 Layout    Source        Component Type
+                 ------    ------        --------------
+ Ports:             4         4
+
+ Nets:              4         4
+
+ Instances:         1         1          MN (4 pins)
+                    1         1          MP (4 pins)
+                   ---       ---
+ Total Inst:        2         2
+
+ LVS completed. CORRECT. Cell inv

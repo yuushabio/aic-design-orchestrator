@@ -1,0 +1,14 @@
+.legend { display: flex; flex-direction: column; min-width: 0; max-height: 520px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: var(--fs-sm); position: sticky; top: 8px; align-self: start; }
+.head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.toggle { padding: 2px 4px; margin-left: auto; }
+.list { overflow: auto; min-height: 0; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; }
+.layer { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.layer input { margin: 0; flex: none; }
+.swatch { flex: none; width: 16px; height: 12px; border-radius: 2px; box-sizing: border-box; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { color: var(--text-dim); }
+.collapsed .name { display: none; }
+.collapsed .head { justify-content: center; padding: 4px 2px; }
+.collapsed .toggle { margin: 0; }
+.collapsed .list { padding: 4px 2px; align-items: center; }

@@ -1,0 +1,10 @@
+# excerpt of the IHP sg13g2.map (Apache-2.0, IHP PDK Authors)
+Metal1           NET,SPNET,PIN,LEFPIN,VIA     8                  0
+Metal1           PIN,LEFPIN                   8                  2
+Via1             VIA                          19                 0
+Metal2           NET,SPNET,PIN,LEFPIN,VIA     10                 0
+Via2             VIA                          29                 0
+Metal3           NET,SPNET,PIN,LEFPIN,VIA     30                 0
+TopVia1          VIA                          125                0
+TopMetal1        NET,SPNET,PIN,LEFPIN,VIA     126                0
+NAME             Metal1/PIN                   8                  25

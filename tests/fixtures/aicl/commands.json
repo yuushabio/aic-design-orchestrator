@@ -1,0 +1,96 @@
+{
+ "commands": [
+  {
+   "name": "abstract",
+   "valued": [
+    "gds",
+    "must-join",
+    "netlist",
+    "process"
+   ],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "build",
+   "valued": [
+    "into",
+    "name",
+    "process",
+    "sample"
+   ],
+   "flags": [
+    "no-place"
+   ],
+   "scope": "flows"
+  },
+  {
+   "name": "drc",
+   "valued": [],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "export",
+   "valued": [
+    "cell"
+   ],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "group",
+   "valued": [
+    "as"
+   ],
+   "flags": [],
+   "scope": "edit"
+  },
+  {
+   "name": "import",
+   "valued": [],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "legalize",
+   "valued": [],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "ls",
+   "valued": [],
+   "flags": [],
+   "scope": "read"
+  },
+  {
+   "name": "lvs",
+   "valued": [],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "open",
+   "valued": [],
+   "flags": [],
+   "scope": "edit"
+  },
+  {
+   "name": "place",
+   "valued": [
+    "placer"
+   ],
+   "flags": [],
+   "scope": "flows"
+  },
+  {
+   "name": "route",
+   "valued": [
+    "router"
+   ],
+   "flags": [],
+   "scope": "flows"
+  }
+ ]
+}

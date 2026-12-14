@@ -1,0 +1,16 @@
+This is vacask 0.3.4.
+(c)2023-2026 EDA Lab FE Uni-Lj, Arpad Buermen
+https://codeberg.org/arpadbuermen/VACASK
+  OpenMP parallel processing
+  SuperLU_MT parallel linear solver
+  Cadnip foreign parsers
+
+Available CPUs:     1
+CPUs used:          1
+OpenBLAS CPUs:      1
+
+Simulating: t
+Master 'vsource' not found.
+  v1 (a 0) vsource dc=1
+  ^
+4:1 (0x28) in /x/c.sim

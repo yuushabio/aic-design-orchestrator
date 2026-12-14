@@ -1,0 +1,34 @@
+{
+ "ok": true,
+ "lines": [
+  {
+   "kind": "in",
+   "text": "drc"
+  },
+  {
+   "kind": "ok",
+   "text": "DRC clean (klayout, 5.5 s)"
+  }
+ ],
+ "files": [],
+ "results": [
+  {
+   "command": "drc",
+   "check": "drc",
+   "on": "runner",
+   "cell": "aicdo_t_ota5",
+   "status": "completed",
+   "passed": true,
+   "clean": true,
+   "total_violations": 0,
+   "counts_by_rule": {},
+   "backend": "klayout",
+   "runtime_s": 5.539,
+   "message": "",
+   "dbu_um": 0.001,
+   "markers": [],
+   "markers_truncated": false
+  }
+ ],
+ "output": "\u203a drc\nDRC clean (klayout, 5.5 s)"
+}

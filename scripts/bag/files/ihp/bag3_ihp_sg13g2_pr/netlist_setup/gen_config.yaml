@@ -1,0 +1,50 @@
+# Input of BAG's run_scripts/netlist_config.py for the IHP SG13G2 plugin (AICDO).
+# BAG primitives nmos4_*/pmos4_* map to the IHP LV models sg13_lv_nmos / sg13_lv_pmos.
+# BAG passes l, w (meters) and nf as instance parameters; IHP names the finger count `ng`.
+# Only MOS is mapped: no resistor, MIM or diode primitives.
+header:
+  CDL:
+    includes: []
+  SPECTRE:
+    includes: []
+  VERILOG:
+    includes: []
+  SYSVERILOG:
+    includes: []
+
+# IHP's w is the TOTAL width (the model uses w/ng per finger), BAG's w is per finger: w*nf.
+# bag_prim.cdl / bag_prim.scs in this directory are this output plus PARAMS: defaults (CDL).
+mos:
+  CDL:
+    - [l, l]
+    - [w, "'w*nf'"]
+    - [ng, nf]
+    - [m, 1]
+  SPECTRE:
+    - [l, l]
+    - [w, w*nf]
+    - [ng, nf]
+    - [m, 1]
+  VERILOG: []
+  SYSVERILOG: []
+  types:
+    - [nmos4_svt, sg13_lv_nmos]
+    - [nmos4_standard, sg13_lv_nmos]
+    - [pmos4_svt, sg13_lv_pmos]
+    - [pmos4_standard, sg13_lv_pmos]
+
+diode:
+  CDL: []
+  SPECTRE: []
+  VERILOG: []
+  SYSVERILOG: []
+  static: False
+  types: []
+  port_order: {}
+
+res_metal:
+  CDL: []
+  SPECTRE: []
+  VERILOG: []
+  SYSVERILOG: []
+  types: []

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Analog IC Design Orchestrator">
+  <rect width="512" height="512" rx="112" fill="#12203a"/>
+  <!-- routing wires (orthogonal) -->
+  <g fill="none" stroke="#f5a524" stroke-width="22" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M64 200H150"/>
+    <path d="M64 312H108V400H300V352"/>
+    <path d="M370 256H448V130"/>
+  </g>
+  <!-- op-amp triangle -->
+  <path d="M150 112V400L370 256Z" fill="#2dd4bf" stroke="#2dd4bf" stroke-width="16" stroke-linejoin="round"/>
+  <!-- +/- inputs -->
+  <g stroke="#12203a" stroke-width="18" stroke-linecap="round">
+    <path d="M186 200H226"/>
+    <path d="M186 312H226"/>
+    <path d="M206 292V332"/>
+  </g>
+  <!-- vias -->
+  <g fill="#12203a" stroke="#f5a524" stroke-width="14">
+    <circle cx="448" cy="130" r="22"/>
+    <circle cx="300" cy="352" r="22"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+.data { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.data section { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.kv { width: auto; min-width: min(100%, 320px); max-width: 640px; }
+.kv td { padding-top: 2px; padding-bottom: 2px; overflow-wrap: anywhere; }
+.kv td:first-child { color: var(--text-dim); padding-right: var(--sp-4); white-space: nowrap; }
+
+.json { display: flex; flex-direction: column; gap: var(--sp-1); align-items: flex-start; min-width: 0; width: 100%; }
+.tree { font: var(--fs-sm) / 1.5 var(--mono); background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-2); max-height: 420px; overflow: auto; width: 100%; }
+.node > summary { cursor: pointer; }
+.children { padding-left: var(--sp-4); border-left: 1px dotted var(--border-strong); margin-left: 3px; }
+.row { overflow-wrap: anywhere; padding-left: 0; }
+.key { color: var(--c4); }
+.count { color: var(--text-faint); }
+.v_string { color: var(--c3); }
+.v_number { color: var(--c1); }
+.v_boolean { color: var(--c2); }
+.v_null { color: var(--text-faint); }

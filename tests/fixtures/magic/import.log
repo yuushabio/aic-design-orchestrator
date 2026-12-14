@@ -1,0 +1,5 @@
+Reading "sg13g2_inv_1".
+AICDO_CELLS sg13g2_inv_1 sg13g2_nand2_1
+AICDO_TOPS sg13g2_inv_1 sg13g2_nand2_1
+AICDO_TOP sg13g2_inv_1
+AICDO_DONE

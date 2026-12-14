@@ -1,0 +1,879 @@
+[
+  {
+    "name": "SG13_HV_NMOS",
+    "base": "NMOS",
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {
+      "W": "1",
+      "L": "1",
+      "NFIN": "1",
+      "NF": "1",
+      "M": "1",
+      "PARALLEL": "1",
+      "STACK": "1",
+      "MULT": "1"
+    },
+    "prefix": ""
+  },
+  {
+    "name": "SCM_NMOS_84491210",
+    "base": null,
+    "pins": [
+      "DA",
+      "DB",
+      "S"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "DA",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "1.82E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "6",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      },
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M2",
+        "pins": {
+          "D": "DB",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "14",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "SG13_HV_PMOS",
+    "base": "PMOS",
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {
+      "W": "1",
+      "L": "1",
+      "NFIN": "1",
+      "NF": "1",
+      "M": "1",
+      "PARALLEL": "1",
+      "STACK": "1",
+      "MULT": "1"
+    },
+    "prefix": ""
+  },
+  {
+    "name": "SCM_PMOS_25815035",
+    "base": null,
+    "pins": [
+      "DA",
+      "DB",
+      "S"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "DA",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "1.82E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "18",
+          "M": "3",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      },
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M2",
+        "pins": {
+          "D": "DB",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "1.82E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "18",
+          "M": "3",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DP_NMOS_B_70823039",
+    "base": null,
+    "pins": [
+      "DA",
+      "DB",
+      "GA",
+      "GB",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "DA",
+          "G": "GA",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "9E-07",
+          "NFIN": "1",
+          "NF": "4",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      },
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M2",
+        "pins": {
+          "D": "DB",
+          "G": "GB",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "9E-07",
+          "NFIN": "1",
+          "NF": "4",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      },
+      {
+        "constraint": "SymmetricBlocks",
+        "pairs": [
+          [
+            "M1",
+            "M2"
+          ]
+        ],
+        "direction": "V"
+      },
+      {
+        "constraint": "SymmetricNets",
+        "net1": "DA",
+        "net2": "DB",
+        "pins1": null,
+        "pins2": null,
+        "direction": "V"
+      },
+      {
+        "constraint": "SymmetricNets",
+        "net1": "S",
+        "net2": "S",
+        "pins1": null,
+        "pins2": null,
+        "direction": "V"
+      }
+    ]
+  },
+  {
+    "name": "RPPD",
+    "base": "RES",
+    "pins": [
+      "PLUS",
+      "MINUS"
+    ],
+    "parameters": {
+      "VALUE": "0",
+      "PARALLEL": "1",
+      "STACK": "1",
+      "L": "1",
+      "R": "1",
+      "M": "1",
+      "W": "1"
+    },
+    "prefix": "R"
+  },
+  {
+    "name": "RES_2T_98531988",
+    "base": null,
+    "pins": [
+      "PLUS",
+      "MINUS"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "RPPD",
+        "name": "R1",
+        "pins": {
+          "PLUS": "PLUS",
+          "MINUS": "MINUS"
+        },
+        "parameters": {
+          "VALUE": "0",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "L": "1",
+          "R": "63388",
+          "M": "1",
+          "W": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "RES"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "res",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DCL_NMOS_S_10793314",
+    "base": null,
+    "pins": [
+      "D",
+      "S"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "D",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "36",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DCL_NMOS_24064734",
+    "base": null,
+    "pins": [
+      "D",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "D",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "5.2E-07",
+          "L": "9E-07",
+          "NFIN": "1",
+          "NF": "2",
+          "M": "1",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DCL_NMOS_26608262",
+    "base": null,
+    "pins": [
+      "D",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "D",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "36",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DCL_PMOS_95455748",
+    "base": null,
+    "pins": [
+      "D",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "D",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "48",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "DCL_PMOS_98508637",
+    "base": null,
+    "pins": [
+      "D",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "D",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "8E-07",
+          "NFIN": "1",
+          "NF": "10",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "NMOS_4T_14089408",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "9E-07",
+          "NFIN": "1",
+          "NF": "4",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "NMOS_4T_89286828",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "36",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "NMOS_4T_92949967",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_NMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.8599999999999997E-06",
+          "L": "1.8E-06",
+          "NFIN": "1",
+          "NF": "64",
+          "M": "4",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "PMOS_4T_74127534",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "48",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "PMOS_4T_57177216",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S",
+      "B"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "B"
+        },
+        "parameters": {
+          "W": "2.3399999999999996E-06",
+          "L": "8E-07",
+          "NFIN": "1",
+          "NF": "10",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "PMOS_S_53997931",
+    "base": null,
+    "pins": [
+      "D",
+      "G",
+      "S"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "D",
+          "G": "G",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "48",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  },
+  {
+    "name": "SCM_PMOS_58183381",
+    "base": null,
+    "pins": [
+      "DA",
+      "DB",
+      "S"
+    ],
+    "parameters": {},
+    "prefix": "",
+    "elements": [
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M1",
+        "pins": {
+          "D": "DA",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "48",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      },
+      {
+        "model": "SG13_HV_PMOS",
+        "name": "M2",
+        "pins": {
+          "D": "DB",
+          "G": "DA",
+          "S": "S",
+          "B": "S"
+        },
+        "parameters": {
+          "W": "2.6E-06",
+          "L": "1.6E-06",
+          "NFIN": "1",
+          "NF": "48",
+          "M": "2",
+          "PARALLEL": "1",
+          "STACK": "1",
+          "MULT": "1"
+        },
+        "abstract_name": null
+      }
+    ],
+    "generator": {
+      "name": "MOS"
+    },
+    "constraints": [
+      {
+        "constraint": "Generator",
+        "name": "MOS",
+        "parameters": null
+      }
+    ]
+  }
+]

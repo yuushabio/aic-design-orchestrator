@@ -1,0 +1,587 @@
+{
+ "_comment": "ALIGN PDK abstraction for IHP SG13G2 (open source BiCMOS, 130nm). Adapted from SKY130_PDK. Values in nm on a 5nm grid. Rule sources: IHP-Open-PDK ihp-sg13g2 SG13G2_os_layout_rules.pdf Rev 0.4 and libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json. ALIGN layer -> SG13G2 layer mapping: Poly=GatPoly(5/0), M1=Metal1(8/0), V0=Cont(6/0), M2=Metal2(10/0), V1=Via1(19/0), M3=Metal3(30/0), V2=Via2(29/0), M4=Metal4(50/0), V3=Via3(49/0), M5=Metal5(67/0), V4=Via4(66/0), M6=TopMetal1(126/0), V5=TopVia1(125/0), Active/Tap=Activ(1/0), Nselect=unused GDS 195 (IHP has no n-implant layer; nSD 7/0 would make the LVS deck drop the device), Pselect=pSD(14/0), Nwell=NWell(31/0), Hvt=ThickGateOx(44/0), CapMIMLayer=MIM(36/0), CapMIMContact=TopVia1(125/0). Fin is a virtual W-quantization grid (unused GDS 190). LV devices need no extra layer; HV devices draw ThickGateOx.",
+ "ScaleFactor": 1,
+ "design_info": {
+  "vt_type": [
+   "HV",
+   "LV"
+  ],
+  "top_signal_routing_layer": "M5",
+  "bottom_signal_routing_layer": "M1",
+  "top_power_grid_layer": "M5",
+  "bottom_power_grid_layer": "M4",
+  "top_power_routing_layer": "M5",
+  "bottom_power_routing_layer": "M1",
+  "top_clock_routing_layer": "M5",
+  "bottom_clock_routing_layer": "M2",
+  "top_port_routing_layer": "M5",
+  "bottom_port_routing_layer": "M2",
+  "power_rail_frequency": 2,
+  "Hspace": 0,
+  "Vspace": 0,
+  "unit_size_mos": 12,
+  "unit_size_cap": 12,
+  "max_size_mos": 48,
+  "max_size_cap": 1000,
+  "Fin_pitch": 260,
+  "cap_density_fF_per_um2": 1.5,
+  "unit_height_res": 600,
+  "pdk_type": "Bulk"
+ },
+ "Abstraction": [
+  {
+   "Layer": "Poly",
+   "GdsLayerNo": 5,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Direction": "V",
+   "Pitch": 520,
+   "Width": 130,
+   "MinL": 80,
+   "MaxL": null,
+   "EndToEnd": null,
+   "Offset": 260,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 80,
+    "Mean": 100,
+    "U_3Sigma": 120
+   }
+  },
+  {
+   "Layer": "Fin",
+   "GdsLayerNo": 190,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Direction": "H",
+   "Pitch": 260,
+   "Width": 100,
+   "MinL": 216,
+   "MaxL": null,
+   "EndToEnd": null,
+   "Offset": 0
+  },
+  {
+   "Layer": "M1",
+   "GdsLayerNo": 8,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "V",
+   "Color": [],
+   "Pitch": 520,
+   "Width": 240,
+   "MinL": 380,
+   "MaxL": null,
+   "EndToEnd": 220,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V0",
+   "GdsLayerNo": 6,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    null,
+    "M1"
+   ],
+   "SpaceX": 180,
+   "SpaceY": 180,
+   "WidthX": 160,
+   "WidthY": 160,
+   "VencA_L": 70,
+   "VencA_H": 50,
+   "VencP_L": 70,
+   "VencP_H": 40,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "M2",
+   "GdsLayerNo": 10,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "H",
+   "Color": [],
+   "Pitch": 520,
+   "Width": 280,
+   "MinL": 520,
+   "MaxL": null,
+   "EndToEnd": 220,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V1",
+   "GdsLayerNo": 19,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    "M1",
+    "M2"
+   ],
+   "SpaceX": 220,
+   "SpaceY": 220,
+   "WidthX": 190,
+   "WidthY": 190,
+   "VencA_L": 50,
+   "VencA_H": 50,
+   "VencP_L": 25,
+   "VencP_H": 45,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "M3",
+   "GdsLayerNo": 30,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "V",
+   "Color": [],
+   "Pitch": 520,
+   "Width": 240,
+   "MinL": 600,
+   "MaxL": null,
+   "EndToEnd": 220,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V2",
+   "GdsLayerNo": 29,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    "M2",
+    "M3"
+   ],
+   "SpaceX": 220,
+   "SpaceY": 220,
+   "WidthX": 190,
+   "WidthY": 190,
+   "VencA_L": 50,
+   "VencA_H": 50,
+   "VencP_L": 45,
+   "VencP_H": 25,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "M4",
+   "GdsLayerNo": 50,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "H",
+   "Color": [],
+   "Pitch": 520,
+   "Width": 280,
+   "MinL": 520,
+   "MaxL": null,
+   "EndToEnd": 220,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V3",
+   "GdsLayerNo": 49,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    "M3",
+    "M4"
+   ],
+   "SpaceX": 220,
+   "SpaceY": 220,
+   "WidthX": 190,
+   "WidthY": 190,
+   "VencA_L": 50,
+   "VencA_H": 50,
+   "VencP_L": 25,
+   "VencP_H": 45,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "M5",
+   "GdsLayerNo": 67,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "V",
+   "Color": [],
+   "Pitch": 1040,
+   "Width": 620,
+   "MinL": 240,
+   "MaxL": null,
+   "EndToEnd": 220,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V4",
+   "GdsLayerNo": 66,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    "M4",
+    "M5"
+   ],
+   "SpaceX": 220,
+   "SpaceY": 220,
+   "WidthX": 190,
+   "WidthY": 190,
+   "VencA_L": 50,
+   "VencA_H": 50,
+   "VencP_L": 45,
+   "VencP_H": 215,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "M6",
+   "GdsLayerNo": 126,
+   "GdsDatatype": {
+    "Draw": 0,
+    "Pin": 2,
+    "Label": 25,
+    "Blockage": 4
+   },
+   "Direction": "H",
+   "Color": [],
+   "Pitch": 3360,
+   "Width": 1680,
+   "MinL": 1680,
+   "MaxL": null,
+   "EndToEnd": 1640,
+   "Offset": 0,
+   "UnitC": {
+    "L_3Sigma": 0.16,
+    "Mean": 0.2,
+    "U_3Sigma": 0.24
+   },
+   "UnitCC": {
+    "L_3Sigma": 0.08,
+    "Mean": 0.1,
+    "U_3Sigma": 0.12
+   },
+   "UnitR": {
+    "L_3Sigma": 40,
+    "Mean": 50,
+    "U_3Sigma": 60
+   }
+  },
+  {
+   "Layer": "V5",
+   "GdsLayerNo": 125,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Stack": [
+    "M5",
+    "M6"
+   ],
+   "SpaceX": 420,
+   "SpaceY": 420,
+   "WidthX": 420,
+   "WidthY": 420,
+   "VencA_L": 100,
+   "VencA_H": 420,
+   "VencP_L": 100,
+   "VencP_H": 420,
+   "R": {
+    "L_3Sigma": 15,
+    "Mean": 18,
+    "U_3Sigma": 21
+   }
+  },
+  {
+   "Layer": "Nwell",
+   "GdsLayerNo": 31,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "Tap",
+   "GdsLayerNo": 1,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Width": 300,
+   "PcExt": 0
+  },
+  {
+   "Layer": "Active",
+   "GdsLayerNo": 1,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "activebWidth": 800,
+   "activebWidth_H": 200,
+   "active_enclosure": 270,
+   "plActive_s": 71,
+   "poly_enclosure": 410,
+   "activePolyExTracks": 3,
+   "Body_nfin": 8
+  },
+  {
+   "Layer": "Nselect",
+   "GdsLayerNo": 195,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "Pselect",
+   "GdsLayerNo": 14,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "Lvt",
+   "GdsLayerNo": 191,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "poly_enclosure": 325
+  },
+  {
+   "Layer": "Npc",
+   "GdsLayerNo": 194,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Width": 370,
+   "Ext": 0
+  },
+  {
+   "Layer": "Pc",
+   "GdsLayerNo": 5,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Width": 300,
+   "Ext": 0
+  },
+  {
+   "Layer": "Rvt",
+   "GdsLayerNo": 192,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "poly_enclosure": 325
+  },
+  {
+   "Layer": "Slvt",
+   "GdsLayerNo": 193,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "poly_enclosure": 325
+  },
+  {
+   "Layer": "Hvt",
+   "GdsLayerNo": 44,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "poly_enclosure": 340
+  },
+  {
+   "Layer": "CapMIMLayer",
+   "GdsLayerNo": 36,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "Enclosure": 600
+  },
+  {
+   "Layer": "CapMIMContact",
+   "GdsLayerNo": 125,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "WidthX": 420,
+   "WidthY": 420,
+   "Enclosure": 360
+  },
+  {
+   "Layer": "Bbox",
+   "GdsLayerNo": 100,
+   "GdsDatatype": {
+    "Draw": 5
+   }
+  },
+  {
+   "Layer": "Boundary",
+   "GdsLayerNo": 189,
+   "GdsDatatype": {
+    "Draw": 0
+   },
+   "TrackX": 0
+  },
+  {
+   "Layer": "Rboundary",
+   "GdsLayerNo": 102,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "Cboundary",
+   "GdsLayerNo": 103,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "Outline",
+   "GdsLayerNo": 104,
+   "GdsDatatype": {
+    "Draw": 0
+   }
+  },
+  {
+   "Layer": "GuardRing",
+   "activeRingWidth": 400,
+   "activeRing_enclosure": 300,
+   "viaArray": 8,
+   "v0SpaceX": 180,
+   "v0WidthX": 160,
+   "XSpace": 240,
+   "YSpace": 252
+  },
+  {
+   "Layer": "Cap",
+   "m1Pitch": 520,
+   "m1Width": 240,
+   "m2Pitch": 520,
+   "m2Width": 280,
+   "m3Pitch": 520,
+   "m3Width": 240,
+   "m5Width": 620,
+   "m6Width": 1680
+  }
+ ]
+}

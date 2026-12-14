@@ -1,0 +1,21 @@
+--- tech.orig	2026-11-08 00:23:32.826705269 +0100
++++ tech.py	2026-11-08 00:23:32.829694640 +0100
+@@ -35,7 +35,8 @@
+ from . import config as _config
+ from . import config_fname as _config_fname
+ from .mos.tech import MOSTechSkywater130
+-from .mim.tech import MIMTechSkywater130
++# public xbase has no xbase.layout.cap.tech (MIMTech); MIM caps are not needed by logic cells
++# from .mim.tech import MIMTechSkywater130
+ # from .fill.tech import FillTechSkywater130
+ from .res.tech import ResTechSkywater130
+ 
+@@ -45,7 +46,7 @@
+         TechInfo.__init__(self, process_params, _config, _config_fname)
+ 
+         self.register_device_tech('mos', MOSTechSkywater130)
+-        self.register_device_tech('mim', MIMTechSkywater130)
++        # self.register_device_tech('mim', MIMTechSkywater130)
+         self.register_device_tech('res', ResTechSkywater130)
+         # self.register_device_tech('fill', FillTechSkywater130)
+ 

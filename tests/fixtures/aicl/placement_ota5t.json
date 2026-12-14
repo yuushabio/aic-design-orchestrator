@@ -1,0 +1,242 @@
+{
+ "schema": "aicl.placement/1",
+ "canvas": "aicdo_ota5t",
+ "process": "ihpSG13G2",
+ "module": "aicdo_ota5t",
+ "dbu_um": 0.001,
+ "origin": "lower-left of each instance's oriented box, in the module's frame",
+ "orients": [
+  "R0",
+  "R90",
+  "R180",
+  "R270",
+  "MX",
+  "MY",
+  "MXR90",
+  "MYR90"
+ ],
+ "bbox": [
+  0,
+  0,
+  6680,
+  12400
+ ],
+ "instances": [
+  {
+   "name": "XM1_XM2",
+   "path": "XM1_XM2",
+   "kind": "TSCell",
+   "x": 1000,
+   "y": 3845,
+   "w": 4680,
+   "h": 3530,
+   "orient": "R0"
+  },
+  {
+   "name": "XM3_XM4",
+   "path": "XM3_XM4",
+   "kind": "TSCell",
+   "x": 880,
+   "y": 7690,
+   "w": 4920,
+   "h": 4710,
+   "orient": "R0"
+  },
+  {
+   "name": "XM5",
+   "path": "XM5",
+   "kind": "TSCell",
+   "x": 0,
+   "y": 0,
+   "w": 6680,
+   "h": 3530,
+   "orient": "R0"
+  }
+ ],
+ "nets": [
+  {
+   "name": "n1",
+   "port": false,
+   "supply": false,
+   "status": "unrouted",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "n1",
+     "box": [
+      2255,
+      5535,
+      2545,
+      6035
+     ]
+    },
+    {
+     "cell": "XM3_XM4",
+     "terminal": "n1",
+     "box": [
+      1695,
+      7855,
+      4985,
+      8065
+     ]
+    }
+   ]
+  },
+  {
+   "name": "out",
+   "port": true,
+   "supply": false,
+   "status": "unrouted",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "out",
+     "box": [
+      4135,
+      5535,
+      4425,
+      6035
+     ]
+    },
+    {
+     "cell": "XM3_XM4",
+     "terminal": "out",
+     "box": [
+      4195,
+      9735,
+      4485,
+      10235
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "port": false,
+   "supply": false,
+   "status": "unrouted",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "tail",
+     "box": [
+      1315,
+      5110,
+      5365,
+      5320
+     ]
+    },
+    {
+     "cell": "XM5",
+     "terminal": "tail",
+     "box": [
+      1755,
+      1620,
+      4925,
+      1830
+     ]
+    }
+   ]
+  },
+  {
+   "name": "vss",
+   "port": true,
+   "supply": true,
+   "status": "unrouted",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "vss",
+     "box": [
+      1235,
+      3915,
+      5445,
+      4205
+     ]
+    },
+    {
+     "cell": "XM5",
+     "terminal": "vss",
+     "box": [
+      235,
+      70,
+      6445,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inn",
+   "port": true,
+   "supply": false,
+   "status": "single",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "inn",
+     "box": [
+      3665,
+      7000,
+      4895,
+      7210
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inp",
+   "port": true,
+   "supply": false,
+   "status": "single",
+   "pins": [
+    {
+     "cell": "XM1_XM2",
+     "terminal": "inp",
+     "box": [
+      1785,
+      7000,
+      3015,
+      7210
+     ]
+    }
+   ]
+  },
+  {
+   "name": "vb",
+   "port": true,
+   "supply": false,
+   "status": "single",
+   "pins": [
+    {
+     "cell": "XM5",
+     "terminal": "vb",
+     "box": [
+      1035,
+      3155,
+      5645,
+      3365
+     ]
+    }
+   ]
+  },
+  {
+   "name": "vdd",
+   "port": true,
+   "supply": true,
+   "status": "single",
+   "pins": [
+    {
+     "cell": "XM3_XM4",
+     "terminal": "vdd",
+     "box": [
+      1115,
+      11860,
+      5565,
+      12150
+     ]
+    }
+   ]
+  }
+ ]
+}

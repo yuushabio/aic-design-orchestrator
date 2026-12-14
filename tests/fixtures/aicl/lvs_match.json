@@ -1,0 +1,37 @@
+{
+ "ok": true,
+ "lines": [
+  {
+   "kind": "in",
+   "text": "lvs"
+  },
+  {
+   "kind": "ok",
+   "text": "LVS match (klayout, 2.0 s)"
+  }
+ ],
+ "files": [],
+ "results": [
+  {
+   "command": "lvs",
+   "check": "lvs",
+   "on": "runner",
+   "cell": "aicdo_t_ota5",
+   "status": "completed",
+   "passed": true,
+   "verdict": "match",
+   "matched": true,
+   "backend": "klayout",
+   "runtime_s": 1.97,
+   "message": "",
+   "schematic_source": "generated",
+   "mismatches": [],
+   "layout_device_counts": {
+    "sg13_lv_nmos": 4,
+    "sg13_lv_pmos": 2
+   },
+   "open_nets": []
+  }
+ ],
+ "output": "\u203a lvs\nLVS match (klayout, 2.0 s)"
+}

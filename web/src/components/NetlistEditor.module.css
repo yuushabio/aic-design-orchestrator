@@ -1,0 +1,34 @@
+.bar { display: flex; gap: 4px 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; flex: none; }
+.editor { display: flex; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); flex: 1 1 0; min-height: 120px; min-width: 0; overflow: hidden; }
+.editor:focus-within { border-color: var(--accent); }
+.gutter { width: 52px; flex: none; overflow: hidden; background: var(--surface-2); border-right: 1px solid var(--border); padding: 8px 0; font: 12px/18px var(--mono); color: var(--text-dim); user-select: none; }
+.ln { height: 18px; text-align: right; padding-right: 6px; display: flex; justify-content: flex-end; align-items: center; gap: 3px; }
+.lnErr { background: var(--err-bg); color: var(--err); font-weight: 700; }
+.lnWarn { background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+.area { flex: 1; min-width: 0; border: none; border-radius: 0; resize: none; min-height: 0; margin: 0; padding: 8px; font: 12px/18px var(--mono); white-space: pre; overflow: auto; background: transparent; }
+.area:focus-visible { outline: none; }
+.diags { list-style: none; padding: 0; margin: 8px 0 0; flex: none; max-height: 30%; overflow: auto; font-family: var(--mono); font-size: var(--fs-sm); }
+.dErr { color: var(--err); }
+.dWarn { color: var(--warn); }
+.jump { border: none; background: none; padding: 0; color: inherit; text-decoration: underline; font: inherit; display: inline; }
+.tbl { flex: none; margin: 0 0 6px; font-size: var(--fs-md); }
+/* The device table scrolls in both axes inside its own box (the panel body or the All-view cell), so its horizontal
+   scrollbar is always at the bottom edge of the box, never below a long table out of reach; the header stays put. */
+.tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; max-width: 100%; overflow: auto; }
+.table th, .table td { padding: 3px 6px; font-size: var(--fs-sm); white-space: nowrap; }
+.table thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.cell { width: 100%; min-width: 70px; padding: 2px 5px; font: 12px var(--mono); }
+.narrow { min-width: 56px; width: 70px; }
+.schem { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.rowSel td { background: var(--info-bg); }
+.textPanel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; min-width: 0; }
+
+.devices { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; min-width: 0; }
+
+/* The All view: three views in grid tracks sized by --p / --r, so each shrinks with its splitter (min-* 0, own scrolling). */
+.all { flex: 1 1 0; min-height: 0; min-width: 0; display: grid; gap: 0; }
+.allWide { grid-template-columns: calc(var(--p) * 100% - 4px) 8px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.allNarrow { grid-template-rows: calc(var(--p) * 100% - 4px) 8px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+.allGroup { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--r) * 100% - 4px) 8px minmax(0, 1fr); min-height: 0; min-width: 0; }
+/* A cell is not a scroll container itself: the view inside (editor, table, canvas) fills it and scrolls. */
+.allCell { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }

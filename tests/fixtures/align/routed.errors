@@ -1,0 +1,8 @@
+SHORT VOP: M2 (2400, 1120)-(2600, 1200) touches VON
+SHORT VON: M3 (900, 640)-(1000, 700) touches VSS
+OPEN VIN: 2 disconnected components
+DIFFERENT WIDTH VBIAS: M2 80 vs 100
+DRC ERROR M1 (100, 200)-(180, 260) spacing 40 < 48
+DRC ERROR V1 (300, 200)-(340, 240) enclosure
+DRC ERROR M2 (500, 200)-(580, 260) width 60 < 80
+POSTPROCESSOR ERROR could not place a via

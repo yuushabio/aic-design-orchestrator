@@ -1,0 +1,54 @@
+/* Two panes over a bottom dock; one column below 900 px. Sizes come from --split (left width share) and --bottom (dock height share).
+   A pane is never narrower than --pane-min (a stored split that no longer fits the window is clamped, see check-overflow.mjs). */
+.workspace { --pane-min: 200px; display: grid; height: 100%; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; }
+.hasBottom { grid-template-rows: minmax(0, 1fr) auto; }
+.bottomOpen { grid-template-rows: minmax(0, 1fr) 8px calc(var(--bottom) * 100% - 4px); }
+.top { display: grid; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.two { grid-template-columns: clamp(var(--pane-min), calc(var(--split) * 100% - 4px), calc(100% - var(--pane-min) - 8px)) 8px minmax(0, 1fr); }
+
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); }
+.left { background: transparent; border: 0; border-radius: 0; }
+.strip { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.bottom .menu { top: auto; bottom: calc(100% + 4px); }
+.left > .body { padding: 0 var(--sp-3) var(--sp-3) 0; }
+.left > .strip { margin-bottom: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.dropzone { align-items: center; justify-content: center; color: var(--text-dim); border-style: dashed; border-color: var(--accent); background: var(--accent-bg); min-height: 44px; padding: 0 var(--sp-3); }
+
+.strip { display: flex; align-items: center; gap: var(--sp-1); background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 0 var(--sp-1) 0 var(--sp-2); min-height: 34px; flex: none; }
+/* Tab strips wrap in a narrow pane (never scroll or clip; the action tabs in ui.module.css follow the same rule). */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 2px; flex: 1; min-width: 0; align-self: stretch; }
+.tab { flex: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-dim); padding: 0 var(--sp-3); min-height: 32px; font-size: var(--fs-md); }
+.tab:hover:not(:disabled) { color: var(--text); border-color: transparent; }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; background: transparent; }
+.tools { position: relative; display: flex; align-items: center; flex: none; }
+
+.menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 210px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: var(--sp-1); display: flex; flex-direction: column; }
+.menu > button { justify-content: flex-start; width: 100%; min-height: 28px; }
+.menuHead { padding: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+
+.body { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; padding: var(--sp-3); }
+.body[hidden] { display: none; }
+.left > .body { overflow-y: auto; }
+/* A panel body is a flex column so the view inside can fill it; min-* 0 everywhere so it shrinks with the splitter instead of overflowing. */
+.panelBody { display: flex; flex-direction: column; }
+.panelBody[hidden] { display: none; }
+.fill { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.fill > * { min-width: 0; }
+
+@media (max-width: 899px) {
+  .workspace, .hasBottom, .bottomOpen { display: block; height: auto; }
+  .top, .two { display: block; }
+  /* only the workspace's own splitters go (panes stack); a view's internal splitters (the All view) stay, they are grid tracks */
+  .top > [role="separator"], .workspace > [role="separator"] { display: none; }
+  .pane { margin-bottom: var(--sp-3); }
+  .left { margin-bottom: 0; }
+  .left > .body { padding: 0; }
+  .body { overflow: visible; padding: var(--sp-2); }
+  .bottom > .body { max-height: 70vh; overflow: auto; }
+  /* a definite height (not only a minimum): the view's fill chain (flex 1 1 0 at every level) then lays out as on
+     desktop and its toolbars, canvas and status line all fit inside the pane */
+  .fill { flex: none; height: 70vh; min-height: 420px; }
+  .dropzone { display: none; }
+}

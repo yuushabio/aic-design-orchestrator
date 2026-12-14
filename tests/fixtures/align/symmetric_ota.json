@@ -1,0 +1,11 @@
+[
+  {"constraint": "PowerPorts", "ports": ["VDD"]},
+  {"constraint": "GroundPorts", "ports": ["VSS"]},
+  {"constraint": "SymmetricBlocks", "pairs": [["MN2", "MN3"], ["MP4", "MP5"], ["MN1"]], "direction": "V"},
+  {"constraint": "SymmetricBlocks", "pairs": [["MA", "MB"]], "direction": "H"},
+  {"constraint": "GroupBlocks", "instance_name": "X_CM", "instances": ["MN1", "MN4"], "generator": {"name": "MOS", "parameters": {"pattern": "cc"}}},
+  {"constraint": "SameTemplate", "instances": ["MN1", "MN4"]},
+  {"constraint": "GroupBlocks", "instance_name": "X_ID", "instances": ["MP4", "MP5"], "generator": {"name": "MOS", "parameters": {"pattern": "id"}}},
+  {"constraint": "SameTemplate", "instances": ["MP4", "MP5"]},
+  {"constraint": "AspectRatio", "ratio_low": 0.9, "ratio_high": 1.1}
+]

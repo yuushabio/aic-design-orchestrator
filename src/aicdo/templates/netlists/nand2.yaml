@@ -1,0 +1,14 @@
+id: nand2
+name: NAND2
+category: logic
+description: Two-input static CMOS NAND gate with a series NMOS stack.
+top: nand2
+ports:
+  - {name: a, role: input}
+  - {name: b, role: input}
+  - {name: out, role: output}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: tran
+testbench_roles: {a: input, b: enable, out: output, VDD: supply, VSS: ground}

@@ -1,0 +1,37 @@
+ALIGN PDK abstraction for IHP SG13G2 (aicdo fork)
+===================================================
+
+Source
+------
+This directory is a fork of the `ihpsg13g2/` PDK directory of the local repository
+ALIGN-pdk-ihpsg13g2 (~/Workspace/tools/ALIGN-pdk-ihpsg13g2-local), commit db5bb7c. That PDK was
+adapted from ALIGN's `SKY130_PDK` abstraction (ALIGN-pdk-sky130, BSD-3-Clause, Copyright (c) 2021
+ALIGN-analoglayout). The BSD-3-Clause licence is kept unchanged in `LICENSE`; the original file
+headers are kept as they were.
+
+Design-rule values and GDS layer numbers come from the IHP-Open-PDK (Apache-2.0,
+https://github.com/IHP-GmbH/IHP-Open-PDK), ihp-sg13g2:
+  - SG13G2_os_layout_rules.pdf, Rev 0.4
+  - libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json
+  - libs.tech/klayout/tech/sg13g2.map
+  - libs.tech/klayout/tech/drc/ihp-sg13g2.drc (DRC deck used to validate the changes below)
+
+Changes made in this fork
+-------------------------
+1. layers.json, Active.poly_enclosure 340 -> 410 nm. The active (diffusion) area ended 340 nm
+   from the first gate centre, so the outermost source/drain Cont sat exactly on the Activ edge.
+   The IHP rule Cnt.c (Activ enclosure of Cont >= 0.07 um) failed on every transistor. 410 nm
+   gives 70 nm enclosure for the 160 nm Cont placed 110 nm from the gate. Result: the KLayout
+   deck `ihp-sg13g2.drc` reports 0 violations for a single NMOS, a current mirror, a diff pair
+   and a routed 5T OTA (before: 6, 6, 6 and 48, all Cnt.c).
+2. layers.json, Nselect GdsLayerNo 7 (nSD) -> 195 (an unused GDS layer, like Fin 190 and Lvt 191).
+   IHP has no drawn n-implant for normal devices (n+ is "not pSD"); nSD (7/0) is a marker the IHP
+   LVS deck uses to EXCLUDE devices (mos_exclude = pwell_block + nSD + trans; taps and diodes
+   exclude nSD too). mos.py draws the Nselect region over every NMOS and the n-taps, so on nSD the
+   deck extracted no NMOS at all. The region is still generated (it sets the cell box) but lands
+   on the unused layer. mos.py and guard_ring.py are unchanged. Result: KLayout LVS extracts the
+   NMOS devices; DRC (default and maximal decks) stays at 0 violations on the routed 5T OTA.
+3. NOTICE added; no other file differs from the source.
+
+Device conventions (not changed here, handled by aicdo's adapter): the PDK always draws 130 nm
+gates, and `w` of the ALIGN netlist is per finger (IHP's LVS reads the total).

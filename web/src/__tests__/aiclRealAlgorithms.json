@@ -1,0 +1,356 @@
+{
+ "placer": [
+  {
+   "name": "ARC_PLACER",
+   "label": "ARC_PLACER",
+   "description": "Interactive placer, driven one cell at a time.",
+   "options_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false,
+    "x-prefixed": true
+   },
+   "default": false,
+   "available": true,
+   "reason": ""
+  },
+  {
+   "name": "RCA_PLACER",
+   "label": "RCA_PLACER",
+   "description": "Constraint-aware annealing placer with mirrored rows and columns.",
+   "options_schema": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "title": "Annealing steps",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "default": 2000,
+      "description": "Annealing steps per trial; 0 keeps the initial arrangement.",
+      "x-aicl-kind": "int"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000.0,
+      "default": 7,
+      "description": "Base seed; trial n uses seed+n.",
+      "x-aicl-kind": "int"
+     },
+     "seeds": {
+      "title": "Trials",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 3,
+      "description": "Number of annealing trials; the best is kept.",
+      "x-aicl-kind": "int"
+     },
+     "legalize": {
+      "title": "Legalize spacing",
+      "type": "string",
+      "enum": [
+       "padding",
+       "shapes",
+       "off"
+      ],
+      "default": "padding",
+      "x-section": "Spacing",
+      "description": "padding: pad every cell by the larger of well and wire spacing. shapes: also re-measure shape to shape. off: clearance only.",
+      "x-aicl-kind": "choice"
+     },
+     "candidates": {
+      "title": "Candidates",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 8,
+      "description": "Number of constraint graphs tried.",
+      "x-aicl-kind": "int"
+     },
+     "clearance": {
+      "title": "Clearance",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100.0,
+      "default": 0.0,
+      "description": "Extra spacing between cells, in microns.",
+      "x-aicl-kind": "float"
+     },
+     "allow_rotation": {
+      "title": "Allow rotation",
+      "type": "boolean",
+      "default": false,
+      "description": "Let the placer rotate cells.",
+      "x-aicl-kind": "bool"
+     },
+     "hpwl_weight": {
+      "title": "Wire length weight",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100.0,
+      "default": 1.0,
+      "description": "Weight of the half-perimeter wire length in the cost.",
+      "x-aicl-kind": "float"
+     },
+     "regroup": {
+      "title": "Regroup the devices",
+      "type": "boolean",
+      "default": true,
+      "x-section": "Hierarchy",
+      "description": "Rebuild device groups of a cell made from a netlist; off places cells as built.",
+      "x-aicl-kind": "bool"
+     }
+    },
+    "additionalProperties": false,
+    "x-prefixed": true
+   },
+   "default": true,
+   "available": true,
+   "reason": ""
+  }
+ ],
+ "router": [
+  {
+   "name": "ATLAS_ROUTER",
+   "label": "ATLAS_ROUTER",
+   "description": "Flat or level-by-level router with a metal budget and optional power structure.",
+   "options_schema": {
+    "type": "object",
+    "properties": {
+     "flatten": {
+      "title": "Flatten terminals",
+      "type": "boolean",
+      "default": true,
+      "description": "On: route the cell and everything below it in one flat pass. Off: level by level.",
+      "x-aicl-kind": "bool"
+     },
+     "route_search": {
+      "title": "Search effort",
+      "type": "string",
+      "enum": [
+       "fast",
+       "normal",
+       "thorough"
+      ],
+      "default": "normal",
+      "description": "How hard the router searches for a path.",
+      "x-aicl-kind": "choice"
+     },
+     "power_mode": {
+      "title": "Power structure",
+      "type": "string",
+      "enum": [
+       "none",
+       "mesh",
+       "rail",
+       "ring"
+      ],
+      "default": "none",
+      "x-section": "Power",
+      "description": "none: supplies are routed as nets. mesh: top-metal mesh. rail: rails at the edges. ring: a ring per supply.",
+      "x-aicl-kind": "choice"
+     },
+     "power_route": {
+      "title": "How supplies are routed",
+      "type": "string",
+      "enum": [
+       "auto",
+       "straps",
+       "direct"
+      ],
+      "default": "auto",
+      "x-section": "Power",
+      "description": "How the supply nets are connected to the structure.",
+      "x-aicl-kind": "choice"
+     },
+     "layers": {
+      "title": "Mesh layers",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "x-section": "Power",
+      "description": "The two mesh layers, lower then upper; empty lets the router choose.",
+      "x-aicl-kind": "layers"
+     },
+     "adapt": {
+      "title": "Move the mesh down to fit",
+      "type": "boolean",
+      "default": true,
+      "x-section": "Power",
+      "description": "Lower the mesh to a free metal when the top one is taken.",
+      "x-aicl-kind": "bool"
+     },
+     "symmetric_nets": {
+      "title": "Symmetric net pairs",
+      "type": "string",
+      "x-section": "Symmetry",
+      "description": "Net pairs routed as mirror images, for example inp,inn; outp,outn.",
+      "x-aicl-kind": "pairs",
+      "x-placeholder": "a,b; c,d"
+     },
+     "matched_symmetric_nets": {
+      "title": "Match the pairs",
+      "type": "string",
+      "enum": [
+       "on",
+       "off",
+       "observe"
+      ],
+      "default": "on",
+      "x-section": "Symmetry",
+      "description": "on: mirror the second net of each pair. off: ignore. observe: measure only.",
+      "x-aicl-kind": "choice"
+     },
+     "via_enclosure_mode": {
+      "title": "Via enclosure mode",
+      "type": "string",
+      "enum": [
+       "auto",
+       "fixed"
+      ],
+      "default": "auto",
+      "description": "How via enclosures are chosen.",
+      "x-aicl-kind": "choice"
+     },
+     "wire_width_policy": {
+      "title": "Wire width",
+      "type": "string",
+      "enum": [
+       "min",
+       "max"
+      ],
+      "default": "min",
+      "description": "Width of the wires: the minimum, or the widest the rules allow.",
+      "x-aicl-kind": "choice"
+     },
+     "max_metal_index": {
+      "title": "Highest metal",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5,
+      "description": "Highest metal layer the router may use.",
+      "x-aicl-kind": "int"
+     },
+     "keep": {
+      "title": "Sub-cells already routed",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Sub-cells that stay as they are in a flat pass; only their pins are used.",
+      "x-aicl-kind": "list"
+     }
+    },
+    "additionalProperties": false,
+    "x-prefixed": true
+   },
+   "default": true,
+   "available": true,
+   "reason": ""
+  },
+  {
+   "name": "DIRECT_ROUTER",
+   "label": "DIRECT_ROUTER",
+   "description": "Direct trunk router.",
+   "options_schema": {
+    "type": "object",
+    "properties": {
+     "flatten": {
+      "title": "Flatten terminals",
+      "type": "boolean",
+      "default": true,
+      "description": "On: route the cell and everything below it in one flat pass. Off: level by level.",
+      "x-aicl-kind": "bool"
+     },
+     "route_search": {
+      "title": "Search effort",
+      "type": "string",
+      "enum": [
+       "fast",
+       "normal",
+       "thorough"
+      ],
+      "default": "normal",
+      "description": "How hard the router searches for a path.",
+      "x-aicl-kind": "choice"
+     },
+     "keep": {
+      "title": "Sub-cells already routed",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Sub-cells that stay as they are in a flat pass; only their pins are used.",
+      "x-aicl-kind": "list"
+     },
+     "strict_constraints": {
+      "title": "Strict constraints",
+      "type": "boolean",
+      "default": false,
+      "description": "A terminal that cannot meet its constraints fails instead of being routed without them.",
+      "x-aicl-kind": "bool"
+     },
+     "device_keepout": {
+      "title": "Device keepout",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100.0,
+      "default": 0.0,
+      "description": "Extra clearance kept around devices, in microns.",
+      "x-aicl-kind": "float"
+     },
+     "wire_width_policy": {
+      "title": "Wire width",
+      "type": "string",
+      "enum": [
+       "min",
+       "max"
+      ],
+      "default": "min",
+      "description": "Width of the wires: the minimum, or the widest the rules allow.",
+      "x-aicl-kind": "choice"
+     },
+     "max_metal_index": {
+      "title": "Highest metal",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5,
+      "description": "Highest metal layer the router may use.",
+      "x-aicl-kind": "int"
+     },
+     "via_enclosure_mode": {
+      "title": "Via enclosure mode",
+      "type": "string",
+      "enum": [
+       "auto",
+       "fixed"
+      ],
+      "default": "auto",
+      "description": "How via enclosures are chosen.",
+      "x-aicl-kind": "choice"
+     },
+     "max_trunks": {
+      "title": "Trunks per net",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 4,
+      "description": "Upper bound on trunks per net.",
+      "x-aicl-kind": "int"
+     }
+    },
+    "additionalProperties": false,
+    "x-prefixed": true
+   },
+   "default": false,
+   "available": true,
+   "reason": ""
+  }
+ ]
+}

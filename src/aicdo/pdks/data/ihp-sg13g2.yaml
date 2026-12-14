@@ -1,0 +1,131 @@
+# Paths relative to pdk_root = <IHP-Open-PDK>/ihp-sg13g2
+name: ihp-sg13g2
+container_subdir: IHP-Open-PDK/ihp-sg13g2
+description: IHP Open PDK SG13G2 130nm BiCMOS
+layer_map: libs.tech/klayout/tech/sg13g2.map
+layer_properties: libs.tech/klayout/tech/sg13g2.lyp
+tech_lef: libs.ref/sg13g2_stdcell/lef/sg13g2_tech.lef
+klayout_tech: libs.tech/klayout/tech/sg13g2.lyt
+# Only the circuit's ports are labelled (an internal net named n1/tail would become an extra pin of
+# a cell used as an abstract block).
+label_ports_only: true
+well_spacing_um: 0.62
+drc:
+  klayout: libs.tech/klayout/tech/drc/ihp-sg13g2.drc
+  magic: libs.tech/magic/ihp-sg13g2-drc.tech
+# `default` is the deck above; `maximal` adds rules such as M2.d / M3.d (minimum metal area),
+# which is what the AICL runner uses.
+drc_variants:
+  maximal: libs.tech/klayout/tech/drc/rule_decks/sg13g2_maximal.drc
+lvs:
+  klayout: libs.tech/klayout/tech/lvs/sg13g2.lvs
+  netgen: libs.tech/netgen/ihp-sg13g2_setup.tcl
+magic_rc: libs.tech/magic/ihp-sg13g2.magicrc
+xschem_rc: libs.tech/xschem/xschemrc
+model_paths:
+  - libs.tech/ngspice/models
+  - libs.ref/sg13g2_stdcell/spice
+# Simulation setup. Corner section names come from libs.tech/{ngspice,xyce}/models/corner*.lib.
+# ngspice loads the PSP/R3/MOSVAR/CMOM models as OSDI (the PDK's own .spiceinit does the same).
+sim:
+  ngspice:
+    default_corner: tt
+    osdi:
+      - libs.tech/ngspice/osdi/psp103.osdi
+      - libs.tech/ngspice/osdi/psp103_nqs.osdi
+      - libs.tech/ngspice/osdi/r3_cmc.osdi
+      - libs.tech/ngspice/osdi/mosvar.osdi
+      - libs.tech/ngspice/osdi/cap_cmomi.osdi
+      - libs.tech/ngspice/osdi/cap_cmomf.osdi
+    libs:
+      - file: libs.tech/ngspice/models/cornerMOSlv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/ngspice/models/cornerMOShv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/ngspice/models/cornerRES.lib
+        sections: {tt: res_typ, ss: res_wcs, ff: res_bcs, sf: res_typ, fs: res_typ}
+      - file: libs.tech/ngspice/models/cornerCAP.lib
+        sections: {tt: cap_typ, ss: cap_wcs, ff: cap_bcs, sf: cap_typ, fs: cap_typ}
+      - file: libs.tech/ngspice/models/cornerMOSCAP.lib
+        optional: true
+        section: moscap_tt
+        sections: {tt: moscap_tt}
+  # VACASK (experimental, pinned to VACASK 0.3.4): the models are the PDK's ngspice libraries
+  # converted outside the PDK checkout (an overlay, see docs/backends/vacask.md). Paths hang off
+  # `[backends.vacask] model_roots.ihp-sg13g2` (the overlay's ihp-sg13g2 directory), not pdk_root;
+  # without that setting the single converted revision under `overlay_search` is used.
+  # LV/HV MOS, resistors and cap_cmim only (no HBT, moscap, cap_cmom).
+  vacask:
+    overlay: true
+    overlay_search: ~/Workspace/tools/vacask/pdks/{pdk}
+    default_corner: tt
+    includes:
+      - libs.tech/vacask/models/sg13g2_vacask_common.lib
+    include_dirs:
+      - libs.tech/vacask/models
+      - libs.ref/sg13g2_stdcell/vacask
+      - libs.ref/sg13g2_io/vacask
+    module_dirs:
+      - libs.tech/vacask/osdi
+    libs:
+      - file: libs.tech/vacask/models/cornerMOSlv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/vacask/models/cornerMOShv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/vacask/models/cornerRES.lib
+        sections: {tt: res_typ, ss: res_wcs, ff: res_bcs, sf: res_typ, fs: res_typ}
+      - file: libs.tech/vacask/models/cornerCAP.lib
+        sections: {tt: cap_typ, ss: cap_wcs, ff: cap_bcs, sf: cap_typ, fs: cap_typ}
+  xyce:
+    default_corner: tt
+    libs:
+      - file: libs.tech/xyce/models/cornerMOSlv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/xyce/models/cornerMOShv.lib
+        sections: {tt: mos_tt, ss: mos_ss, ff: mos_ff, sf: mos_sf, fs: mos_fs}
+      - file: libs.tech/xyce/models/cornerRES.lib
+        sections: {tt: res_typ, ss: res_wcs, ff: res_bcs, sf: res_typ, fs: res_typ}
+      - file: libs.tech/xyce/models/cornerCAP.lib
+        sections: {tt: cap_typ, ss: cap_wcs, ff: cap_bcs, sf: cap_typ, fs: cap_typ}
+      - file: libs.tech/xyce/models/cornerMOSCAP.lib
+        optional: true
+        sections: {tt: moscap_tt}
+# Primitive devices as the PDK's tools read them in a standard netlist (xschem form; MOS `w` is
+# the total width over the fingers, `w = w_finger * ng`). Used by the netlist converter.
+device_cards:
+  - models: 'sg13_(lv|hv)_(nmos|pmos)'
+    card: X
+    terminals: [d, g, s, b]
+    params: {w: null, l: null, ng: 1, m: 1}
+    param_aliases: {nf: ng, mult: m}
+    fingers: ng
+    multiplier: m
+    w_total: true
+    lvs_card: M
+    substrate_terminal: b   # a p-substrate process: the NMOS bulk is the substrate
+    substrate_models: 'sg13_(lv|hv)_nmos'
+  - models: 'rsil|rppd|rhigh'
+    card: X
+    terminals: [p, n, b]
+    spice_terminals: [p, n]
+    terminal_defaults: {b: 'sub!'}
+    params: {w: null, l: null, m: 1}
+    multiplier: m
+    lvs_card: R   # the deck's custom reader takes `R n1 n2 sub rsil l= w= m=` (custom_reader.lvs)
+  - models: 'cap_cmim|cap_rfcmim'
+    card: X
+    terminals: [p, n]
+    params: {w: null, l: null, m: 1}
+    multiplier: m
+    lvs_card: C   # `C n1 n2 cap_cmim w= l= m=` (custom_reader.lvs); an X call is an unknown subckt
+# Primitives the schematic editor adds (the PDK's own model / subckt names and pin order).
+# IHP models are subckts in the PDK's SPICE libraries, so instances are X cards.
+devices:
+  - {kind: nmos, model: sg13_lv_nmos, letter: X, pins: [D, G, S, B], params: {w: 1u, l: 0.13u, ng: 1, m: 1}, label: LV NMOS}
+  - {kind: pmos, model: sg13_lv_pmos, letter: X, pins: [D, G, S, B], params: {w: 1u, l: 0.13u, ng: 1, m: 1}, label: LV PMOS}
+  - {kind: nmos, model: sg13_hv_nmos, letter: X, pins: [D, G, S, B], params: {w: 1u, l: 0.45u, ng: 1, m: 1}, label: HV NMOS}
+  - {kind: pmos, model: sg13_hv_pmos, letter: X, pins: [D, G, S, B], params: {w: 1u, l: 0.45u, ng: 1, m: 1}, label: HV PMOS}
+  - {kind: res, model: rppd, letter: X, pins: ["1", "2", B], params: {w: 0.5u, l: 2u, m: 1}, label: poly resistor}
+  - {kind: res, model: rsil, letter: X, pins: ["1", "2", B], params: {w: 0.5u, l: 2u, m: 1}, label: silicide resistor}
+  - {kind: res, model: rhigh, letter: X, pins: ["1", "2", B], params: {w: 0.5u, l: 2u, m: 1}, label: high-ohmic resistor}
+  - {kind: cap, model: cap_cmim, letter: X, pins: ["1", "2"], params: {w: 5u, l: 5u, m: 1}, label: MIM capacitor}

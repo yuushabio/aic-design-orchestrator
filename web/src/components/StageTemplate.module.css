@@ -1,0 +1,2 @@
+.page { display: flex; flex-direction: column; min-width: 0; }
+.slot { min-width: 0; }

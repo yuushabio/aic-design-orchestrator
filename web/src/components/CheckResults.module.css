@@ -1,0 +1,20 @@
+.banner { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid transparent; min-width: 0; }
+.okBg { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.errBg { background: var(--err-bg); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.warnBg { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.infoBg { background: var(--info-bg); border-color: color-mix(in srgb, var(--info) 35%, transparent); }
+.none { background: var(--surface-2); }
+.who { margin-left: auto; color: var(--text-dim); font-size: var(--fs-sm); white-space: nowrap; }
+
+.line { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.line > svg { flex: none; }
+.big { font-size: var(--fs-lg); font-weight: 600; }
+.ok { color: var(--ok); }
+.err { color: var(--err); }
+.warn { color: var(--warn); }
+.info { color: var(--info); }
+.spin { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.table { margin: 0; }
+.table td { vertical-align: top; }

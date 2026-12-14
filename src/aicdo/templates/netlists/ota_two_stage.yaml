@@ -1,0 +1,24 @@
+id: ota_two_stage
+name: Two-stage Miller OTA
+category: amplifier
+description: >-
+  Two-stage operational amplifier: a 5T first stage and a PMOS common-source second stage with
+  a Miller compensation capacitor (a MIM capacitor device, no nulling resistor). Both current
+  sources are biased from vb. Needs a 1 pF-class load and a bias current reference.
+top: ota_two_stage
+ports:
+  - {name: inp, role: input}
+  - {name: inn, role: input}
+  - {name: out, role: output}
+  - {name: vb, role: bias}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: amp_open
+testbench_roles: {inp: input-, inn: input+, out: output, vb: bias_v, VDD: supply, VSS: ground}
+testbench_bias: {vb: "0.6"}
+testbench_params: {input: differential, output: single-ended, cload: "1p"}
+testbench_note: >-
+  Differential input, single-ended output. The second stage inverts, so inp is the inverting input
+  (role input-) and inn the non-inverting one (input+): the servo from out to inp closes negative
+  feedback.

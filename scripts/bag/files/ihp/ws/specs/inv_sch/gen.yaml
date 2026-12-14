@@ -1,0 +1,14 @@
+# schematic-only generator (no layout class): bag3_digital inverter schematic, IHP sizes.
+sch_class: bag3_digital.schematic.inv.bag3_digital__inv
+impl_lib: AICDO_INV_SCH_IHP
+impl_cell: aicdo_inv_sch_ihp
+root_dir: gen_outputs/inv_sch_ihp
+
+params:
+  lch: 26
+  w_p: 120
+  w_n: 80
+  th_p: standard
+  th_n: standard
+  seg_p: 2
+  seg_n: 2

@@ -1,0 +1,4 @@
+.wrap { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-1) var(--sp-3); background: var(--surface); }
+.wrap > summary { padding: 3px 0; }
+.text { max-height: 320px; overflow: auto; margin: var(--sp-1) 0; padding: var(--sp-2); font: var(--fs-sm) / 1.45 var(--mono); white-space: pre; background: var(--surface-2); border-radius: var(--r-md); }
+.foot { font-size: var(--fs-sm); color: var(--text-dim); }

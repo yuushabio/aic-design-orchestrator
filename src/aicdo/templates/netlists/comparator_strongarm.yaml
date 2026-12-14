@@ -1,0 +1,20 @@
+id: comparator_strongarm
+name: StrongARM comparator
+category: comparator
+description: >-
+  Dynamic StrongARM latch: an NMOS input pair under a clocked tail, a cross-coupled regeneration
+  pair and PMOS reset switches. While clk is low the outputs are reset high, when clk rises the
+  side with the larger input pulls its opposite output low.
+top: comparator_strongarm
+ports:
+  - {name: inp, role: input}
+  - {name: inn, role: input}
+  - {name: clk, role: clock}
+  - {name: outp, role: output}
+  - {name: outn, role: output}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: comparator
+testbench_roles: {inp: input+, inn: input-, clk: clock, outp: output-, outn: output, VDD: supply, VSS: ground}
+testbench_params: {decision: fall}

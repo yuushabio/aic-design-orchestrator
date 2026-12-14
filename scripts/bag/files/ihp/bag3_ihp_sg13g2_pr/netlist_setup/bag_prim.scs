@@ -1,0 +1,25 @@
+
+subckt nmos4_svt B D G S
+parameters l w nf
+MM0 D G S B sg13_lv_nmos l=l w=w*nf ng=nf m=1
+ends nmos4_svt
+
+subckt nmos4_standard B D G S
+parameters l w nf
+MM0 D G S B sg13_lv_nmos l=l w=w*nf ng=nf m=1
+ends nmos4_standard
+
+subckt pmos4_svt B D G S
+parameters l w nf
+MM0 D G S B sg13_lv_pmos l=l w=w*nf ng=nf m=1
+ends pmos4_svt
+
+subckt pmos4_standard B D G S
+parameters l w nf
+MM0 D G S B sg13_lv_pmos l=l w=w*nf ng=nf m=1
+ends pmos4_standard
+
+subckt ideal_balun d c p n
+    K0 d 0 p c transformer n1=2
+    K1 d 0 c n transformer n1=2
+ends ideal_balun

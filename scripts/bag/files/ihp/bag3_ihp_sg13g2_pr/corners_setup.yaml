@@ -1,0 +1,7 @@
+# Simulation corners are not used by aicdo (no Spectre). The IHP models live in the PDK:
+# libs.tech/ngspice/models/cornerMOSlv.lib (sections mos_tt, mos_ss, mos_ff, mos_sf, mos_fs).
+tt: []
+ff: []
+ss: []
+sf: []
+fs: []

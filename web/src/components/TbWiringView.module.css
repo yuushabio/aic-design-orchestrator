@@ -1,0 +1,20 @@
+.wiring { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.svg { height: auto; display: block; overflow: visible; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.wire { fill: none; stroke: var(--text-dim); stroke-width: 1.2; stroke-linejoin: round; }
+.dut { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.5; }
+.dutName { fill: var(--text); font: 600 13px var(--mono); }
+.pin { fill: var(--text-dim); }
+.pinName { fill: var(--text); font: 600 11px var(--mono); }
+.pinRole { fill: var(--text-dim); font: 10px var(--font); }
+.src { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1; }
+.part { fill: var(--surface-3); stroke: var(--border-strong); stroke-width: 1; }
+.chipText { fill: var(--text); font: 11px var(--mono); }
+.gnd line { stroke: var(--text-dim); stroke-width: 1.2; }
+.note { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); max-width: 640px; }
+.measures { border-collapse: collapse; width: 100%; max-width: 760px; font-size: var(--fs-sm); }
+.measures th { text-align: left; font-size: var(--fs-xs); color: var(--text-dim); font-weight: 500; padding: 2px var(--sp-2); }
+.measures td { padding: 3px var(--sp-2); border-top: 1px solid var(--border); vertical-align: top; }
+.expr { font-family: var(--mono); font-size: var(--fs-xs); color: var(--text-dim); overflow-wrap: anywhere; }
+.parts { font-size: var(--fs-xs); color: var(--text-dim); }
+.parts ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
+.parts code { font-family: var(--mono); }

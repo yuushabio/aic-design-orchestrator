@@ -1,0 +1,8 @@
+.toasts { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 60; display: flex; flex-direction: column; gap: var(--sp-2); max-width: min(440px, calc(100vw - 2 * var(--sp-4))); }
+.toast { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+  border-left-width: 4px; border-radius: var(--r-md); box-shadow: var(--shadow-pop); font-size: var(--fs-md); }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.info { border-left-color: var(--info); }
+.warn { border-left-color: var(--warn); }
+.error { border-left-color: var(--err); }
+.debug { border-left-color: var(--text-faint); }

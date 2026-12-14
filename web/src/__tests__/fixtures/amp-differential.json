@@ -1,0 +1,138 @@
+{
+  "analyses": [
+    {
+      "type": "op"
+    },
+    {
+      "type": "dc",
+      "source": "tb_inp",
+      "start": "0.6",
+      "stop": "0.601",
+      "step": "1m"
+    },
+    {
+      "type": "ac",
+      "sweep": "dec",
+      "points": 20,
+      "fstart": "1",
+      "fstop": "10g"
+    }
+  ],
+  "sources": [
+    {
+      "name": "tb_vss",
+      "node": "vss",
+      "ref": "0",
+      "dc": 0
+    },
+    {
+      "name": "tb_vdd",
+      "node": "vdd",
+      "ref": "0",
+      "dc": "1.2"
+    },
+    {
+      "name": "tb_inp",
+      "node": "inp",
+      "ref": "0",
+      "dc": "0.6",
+      "ac": 1
+    }
+  ],
+  "elements": [
+    {
+      "kind": "c",
+      "name": "tb_load_outp",
+      "node": "outp",
+      "ref": "0",
+      "value": "100f"
+    },
+    {
+      "kind": "c",
+      "name": "tb_load_outn",
+      "node": "outn",
+      "ref": "0",
+      "value": "100f"
+    },
+    {
+      "kind": "l",
+      "name": "tb_fb",
+      "node": "outp",
+      "ref": "inn",
+      "value": "1T"
+    },
+    {
+      "kind": "c",
+      "name": "tb_acgnd",
+      "node": "inn",
+      "ref": "0",
+      "value": "1T"
+    },
+    {
+      "kind": "e",
+      "name": "tb_od",
+      "node": "tb_od",
+      "ref": "0",
+      "value": "outp outn 1"
+    },
+    {
+      "kind": "e",
+      "name": "tb_oc_half",
+      "node": "tb_oc_p",
+      "ref": "0",
+      "value": "outp 0 0.5"
+    },
+    {
+      "kind": "e",
+      "name": "tb_oc",
+      "node": "tb_oc",
+      "ref": "tb_oc_p",
+      "value": "outn 0 0.5"
+    }
+  ],
+  "measures": [
+    {
+      "name": "gain_db",
+      "analysis": "ac",
+      "expr": "FIND vdb(tb_od) AT=1"
+    },
+    {
+      "name": "ugbw_hz",
+      "analysis": "ac",
+      "expr": "WHEN vdb(tb_od)=0 FALL=1"
+    },
+    {
+      "name": "ph_dc_rad",
+      "analysis": "ac",
+      "expr": "FIND vp(tb_od) AT=1"
+    },
+    {
+      "name": "ph_ugbw_rad",
+      "analysis": "ac",
+      "expr": "FIND vp(tb_od) WHEN vdb(tb_od)=0 FALL=1"
+    },
+    {
+      "name": "pm_deg",
+      "analysis": "ac",
+      "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'"
+    },
+    {
+      "name": "vout_cm",
+      "analysis": "dc",
+      "expr": "FIND v(tb_oc) AT=0.6"
+    }
+  ],
+  "save": [
+    "tb_od",
+    "tb_oc",
+    "inp",
+    "inn",
+    "outp",
+    "outn"
+  ],
+  "testbench": {
+    "kind": "amp_open",
+    "label": "Amplifier, open loop",
+    "group": "Amplifier"
+  }
+}

@@ -1,0 +1,6 @@
+/* The Options panel of the template picker: a scrollable list of documented options. */
+.list { list-style: none; margin: var(--sp-1) 0 0; padding: 0; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-1); }
+.item { font-size: var(--fs-sm); min-width: 0; overflow-wrap: anywhere; border-bottom: 1px solid var(--border); padding-bottom: var(--sp-1); }
+.head { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: baseline; }
+.head code { font-family: var(--mono); font-weight: 600; }
+.head button { margin-left: auto; }

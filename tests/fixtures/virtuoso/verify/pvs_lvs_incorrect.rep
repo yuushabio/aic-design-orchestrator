@@ -1,0 +1,11 @@
+PVS LVS Report
+Layout: inv.gds (inv)   Source: inv.cdl (inv)
+
+ INITIAL NUMBERS OF OBJECTS
+                 Layout    Source
+ Ports:             4         4
+ Nets:              5         4
+ Total Inst:        2         2
+
+Net mismatches: 1
+LVS completed. INCORRECT. Cell inv

@@ -1,0 +1,38 @@
+--- mos_tech.orig	2026-11-08 00:25:26.456698430 +0100
++++ mos/tech.py	2026-11-08 00:25:26.458476613 +0100
+@@ -339,7 +339,7 @@
+             ds_m_y = (po_yh, blk_yh)
+         return MOSRowInfo(self.lch, w, w_sub, mos_type, specs.threshold, blk_yh, specs.flip,
+                           top_einfo, bot_einfo, ImmutableSortedDict(info), g_y, g_m_y, ds_y,
+-                          ds_m_y, ds_g_y, sub_y, guard_ring=guard_ring, guard_ring_col=guard_ring_col)
++                          ds_m_y, ds_g_y, sub_y, guard_ring=guard_ring)
+ 
+     def get_ext_width_info(self, bot_row_ext_info: RowExtInfo, top_row_ext_info: RowExtInfo,
+                            ignore_vm_sp_le: bool = False) -> ExtWidthInfo:
+@@ -534,7 +534,7 @@
+         row_type = row_info.row_type
+ 
+         guard_ring: bool = options.get('guard_ring', row_info.guard_ring)
+-        guard_ring_col: bool = options.get('guard_ring_col', row_info.guard_ring_col)
++        guard_ring_col: bool = options.get('guard_ring_col', False)
+         gr = guard_ring or guard_ring_col
+         if gr:
+             sub_type: MOSType = options.get('sub_type', row_type.sub_type)
+@@ -601,7 +601,7 @@
+         else:
+             typel = typer = row_type
+ 
+-        guard_ring = row_info.guard_ring or row_info.guard_ring_col
++        guard_ring = row_info.guard_ring or False
+ 
+         builder = LayoutInfoBuilder()
+ 
+@@ -826,7 +826,7 @@
+         po_yl: int = row_info['po_y'][0]
+         od_yl: int = row_info['od_y'][0]
+         guard_ring: bool = row_info.guard_ring
+-        guard_ring_col: bool = row_info.guard_ring_col
++        guard_ring_col: bool = False
+         blk_yh: int = row_info.height
+ 
+         sd_pitch = self.sd_pitch

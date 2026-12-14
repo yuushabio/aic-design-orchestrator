@@ -1,0 +1,10 @@
+--- pybag-CMake.orig	2026-11-08 00:20:54.666793879 +0100
++++ CMakeLists.txt	2026-11-08 00:20:54.673734785 +0100
+@@ -105,7 +105,6 @@
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/layout.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/logging.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/name.cpp
+-  ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/oa.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/rtree.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/schematic.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/src/pybag/tech.cpp

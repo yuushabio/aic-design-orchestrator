@@ -1,0 +1,566 @@
+"""MAGICAL on IHP SG13G2: LEF/techfile writer, Anaroute -> Routing mapping, stage dispatch."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from aicdo.backends import magical as mg
+from aicdo.backends.base import BackendContext
+from aicdo.backends.magical import ihp, ihp_flow, plugins
+from aicdo.backends.native import geometry as geo
+from aicdo.ir.layoutref import LayoutRef
+from aicdo.ir.physical import (
+    IHP_SG13G2_EXTRA_LAYERS,
+    LayerRect,
+    Pin,
+    PinRef,
+    PlacedBlock,
+    Rect,
+    Routing,
+    RoutingNet,
+    RoutingProblem,
+    Tech,
+    parse_tech_lef,
+    tech_from_lef,
+)
+from aicdo.ops.base import OpResult
+from aicdo.ops.catalogue import (
+    CreateFromNetlistRequest,
+    LayoutCheckRequest,
+    LayoutRefResult,
+    PlaceRequest,
+    RouteRequest,
+)
+
+SRC = Path(mg.__file__).parent
+
+#: The parts of IHP's sg13g2_tech.lef the Tech is built from (Via1 has no WIDTH, as in the PDK).
+LEF = """
+UNITS
+  DATABASE MICRONS 1000 ;
+END UNITS
+MANUFACTURINGGRID 0.005 ;
+LAYER Cont
+  TYPE CUT ;
+  SPACING 0.18 ;
+  WIDTH 0.16 ;
+END Cont
+LAYER Metal1
+  TYPE ROUTING ;
+  DIRECTION HORIZONTAL ;
+  PITCH 0.48 0.42 ;
+  WIDTH 0.16 ;
+  SPACINGTABLE
+  PARALLELRUNLENGTH 0.00 1.00
+  WIDTH 0.00 0.18 0.18 ;
+END Metal1
+LAYER Via1
+  TYPE CUT ;
+  SPACING 0.22 ;
+  ENCLOSURE BELOW 0.010 0.05 ;
+  ENCLOSURE ABOVE 0.005 0.05 ;
+END Via1
+LAYER Metal2
+  TYPE ROUTING ;
+  DIRECTION VERTICAL ;
+  PITCH 0.48 0.42 ;
+  WIDTH 0.20 ;
+  SPACINGTABLE
+  PARALLELRUNLENGTH 0.00 1.00
+  WIDTH 0.00 0.21 0.21 ;
+END Metal2
+LAYER Via2
+  TYPE CUT ;
+  SPACING 0.22 ;
+  WIDTH 0.19 ;
+  ENCLOSURE 0.005 0.05 ;
+END Via2
+LAYER Metal3
+  TYPE ROUTING ;
+  DIRECTION HORIZONTAL ;
+  PITCH 0.48 0.42 ;
+  WIDTH 0.20 ;
+  SPACING 0.21 ;
+END Metal3
+LAYER TopVia1
+  TYPE CUT ;
+  SPACING 0.42 ;
+  WIDTH 0.42 ;
+END TopVia1
+LAYER TopMetal1
+  TYPE ROUTING ;
+  DIRECTION VERTICAL ;
+  PITCH 3.28 3.28 ;
+  WIDTH 1.64 ;
+  SPACING 1.64 ;
+END TopMetal1
+"""
+GMAP = {
+    "Metal1": (8, 0),
+    "Via1": (19, 0),
+    "Metal2": (10, 0),
+    "Via2": (29, 0),
+    "Metal3": (30, 0),
+    "TopVia1": (125, 0),
+    "TopMetal1": (126, 0),
+}
+
+
+def ihp_tech() -> Tech:
+    return tech_from_lef(
+        "ihp-sg13g2", parse_tech_lef(LEF), GMAP, fallback_layers=IHP_SG13G2_EXTRA_LAYERS
+    )
+
+
+def _load(name: str, path: Path) -> Any:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def host() -> Any:
+    return _load("magical_plugin_host_ihp_test", SRC / "plugin_host.py")
+
+
+# ---------------------------------------------------------------- tech completion
+
+
+def test_anaroute_tech_completes_the_via_rules_from_the_deck() -> None:
+    tech = ihp.anaroute_tech(ihp_tech())
+    assert [la.name for la in tech.layers] == ["Metal1", "Metal2", "Metal3"]  # no TopMetal
+    assert [v.name for v in tech.vias] == ["Via1", "Via2"]  # no TopVia
+    via1 = tech.vias[0]
+    assert via1.cut_width == 190  # the LEF has no WIDTH for Via1
+    assert (via1.enclosure_lower, via1.enclosure_upper) == (10, 5)  # V1.c on Metal1
+    assert tech.vias[1].cut_width == 190 and tech.vias[1].enclosure_lower == 5
+    assert ihp.is_ihp(tech) and not ihp.is_ihp(plugins.mock_tech())
+
+
+def test_router_options_and_simple_tech_file() -> None:
+    tech = ihp.anaroute_tech(ihp_tech())
+    opts = ihp.router_options(tech)
+    assert opts["od_layer"] == 1 and opts["via_endcap"] == 50
+    assert [(b["name"], b["gds_layer"]) for b in opts["base_layers"]] == [
+        ("GatPoly", 5),
+        ("Cont", 6),
+    ]
+    assert opts["min_area"]["Metal1"] == 90_000  # 0.09 um2 in dbu^2
+    text = ihp.simple_tech_text(tech)
+    assert "Metal1          8\n" in text and "Via2            29\n" in text
+
+
+# ---------------------------------------------------------------- LEF / techfile golden snippets
+
+
+def test_techfile_golden(host: Any, tmp_path: Path) -> None:
+    tech = ihp.anaroute_tech(ihp_tech())
+    host.write_techfile(tech.model_dump(mode="json"), str(tmp_path / "t"), ihp.router_options(tech))
+    lines = (tmp_path / "t").read_text().splitlines()
+    assert lines[0] == "techLayers("
+    body = {ln.split()[1]: int(ln.split()[2]) for ln in lines if ln.startswith(" ( ")}
+    # OD is the IHP active-area layer; Anaroute's GDS lands on the real layer numbers
+    assert body == {
+        "OD": 1,
+        "GatPoly": 5,
+        "Cont": 6,
+        "Metal1": 8,
+        "Metal2": 10,
+        "Metal3": 30,
+        "Via1": 19,
+        "Via2": 29,
+    }
+
+
+def test_lef_golden_snippets(host: Any, tmp_path: Path) -> None:
+    tech = ihp.anaroute_tech(ihp_tech())
+    host.write_lef(tech.model_dump(mode="json"), str(tmp_path / "t.lef"), ihp.router_options(tech))
+    lef = (tmp_path / "t.lef").read_text()
+    # IHP base layers instead of the mock PO/CO; Anaroute needs them first
+    assert lef.index("LAYER GatPoly") < lef.index("LAYER Cont") < lef.index("LAYER Metal1")
+    assert "LAYER PO" not in lef and "LAYER CO\n" not in lef
+    assert "MANUFACTURINGGRID 0.005000 ;" in lef
+    assert (
+        "LAYER Metal1\n  TYPE ROUTING ;\n  DIRECTION HORIZONTAL ;\n"
+        "  PITCH 0.420000 0.420000 ;\n  WIDTH 0.160000 ;\n  AREA 0.090000 ;\n"
+    ) in lef
+    assert (
+        "LAYER Metal2\n  TYPE ROUTING ;\n  DIRECTION VERTICAL ;\n  PITCH 0.480000 0.480000 ;" in lef
+    )
+    assert "LAYER Via1\n  TYPE CUT ;\n  SPACING 0.220000 ;\n  WIDTH 0.190000 ;\nEND Via1" in lef
+    # default via Metal1 (horizontal) - Via1 - Metal2 (vertical): 0.19 um cut, pads long along
+    # their own direction: endcap 0.05 along, 0.01 (Metal1) / 0.005 (Metal2) across the cut
+    via = lef[lef.index("VIA VIA12_1C DEFAULT") : lef.index("END VIA12_1C\n")]
+    assert "LAYER Metal1 ;\n        RECT -0.145000 -0.105000 0.145000 0.105000 ;" in via
+    assert "LAYER Via1 ;\n        RECT -0.095000 -0.095000 0.095000 0.095000 ;" in via
+    assert "LAYER Metal2 ;\n        RECT -0.100000 -0.145000 0.100000 0.145000 ;" in via
+    assert "VIA VIA23_1C_H DEFAULT" in lef and "VIA VIA23_1C_V DEFAULT" in lef
+    assert "VIARULE VIAG12 GENERATE" in lef  # Anaroute builds its multi-cut vias from these
+    assert "    SPACING 0.410000 BY 0.410000 ;" in lef  # cut 0.19 + spacing 0.22
+
+
+def test_mock_lef_and_techfile_are_unchanged_by_the_ihp_options(host: Any, tmp_path: Path) -> None:
+    tech = plugins.mock_tech().model_dump(mode="json")
+    host.write_lef(tech, str(tmp_path / "m.lef"))
+    host.write_techfile(tech, str(tmp_path / "m.tf"))
+    lef = (tmp_path / "m.lef").read_text()
+    assert lef.index("LAYER PO") < lef.index("LAYER CO") < lef.index("LAYER M1")
+    assert "  AREA 0.020000 ;" in lef
+    assert "( OD" in (tmp_path / "m.tf").read_text() and "GatPoly" not in lef
+
+
+# ---------------------------------------------------------------- Anaroute GDS -> Routing
+
+
+class _Cell:
+    def __init__(self, polys: dict[tuple[int, int], list[list[tuple[float, float]]]]) -> None:
+        self.polys = polys
+
+    def get_polygons(self, by_spec: bool = False) -> dict[tuple[int, int], Any]:
+        return self.polys
+
+
+class _Lib:
+    """gdspy stand-in: `read_gds(path)` serves the polygons registered for the path."""
+
+    files: dict[str, _Cell] = {}
+
+    def __init__(self) -> None:
+        self.cell: _Cell | None = None
+
+    def read_gds(self, path: str) -> None:
+        self.cell = self.files[path]
+
+    def top_level(self) -> list[_Cell]:
+        assert self.cell is not None
+        return [self.cell]
+
+
+class _Gdspy:
+    GdsLibrary = _Lib
+
+
+def rect(x1: float, y1: float, x2: float, y2: float) -> list[tuple[float, float]]:
+    return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+
+
+def _routed_gds() -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Pin A on Metal1; Anaroute adds a 2-cut Via1 on it, a Metal2 wire north to a second via
+    and Metal1 pad/patch/wire rectangles (um)."""
+    pin_a = rect(1.0, 1.0, 1.7, 1.2)  # Metal1 pin (horizontal strip)
+    pin_b = rect(1.0, 6.0, 1.7, 6.2)
+    _Lib.files = {
+        "place.gds": _Cell({(8, 0): [pin_a, pin_b]}),
+        "route.gds": _Cell(
+            {
+                (8, 0): [
+                    pin_a,
+                    pin_b,
+                    rect(1.05, 0.955, 1.75, 1.245),  # pad of the lower via (2 cuts wide)
+                    rect(1.05, 5.955, 1.75, 6.245),  # pad of the upper via
+                    rect(1.0, 1.245, 1.01, 1.25),  # a patch: thinner than the metal
+                ],
+                (19, 0): [
+                    rect(1.1, 1.005, 1.29, 1.195),
+                    rect(1.51, 1.005, 1.7, 1.195),
+                    rect(1.1, 6.005, 1.29, 6.195),
+                    rect(1.51, 6.005, 1.7, 6.195),
+                ],
+                (10, 0): [
+                    rect(1.05, 0.955, 1.75, 1.245),  # Metal2 pad of the lower via
+                    rect(1.3, 1.245, 1.5, 5.955),  # the wire between the pads
+                    rect(1.05, 5.955, 1.75, 6.245),
+                ],
+            }
+        ),
+    }
+    tech = ihp.anaroute_tech(ihp_tech()).model_dump(mode="json")
+    return tech, []
+
+
+def test_anaroute_gds_becomes_wires_and_vias(host: Any) -> None:
+    tech, _ = _routed_gds()
+    wires, vias = host.extract_routing(_Gdspy, tech, "place.gds", "route.gds", {"via_endcap": 50})
+    # one via per cut cluster (2 cuts each), at the middle of the cuts
+    assert sorted((v["via"], v["x"], v["y"]) for v in vias) == [
+        ("Via1", 1400, 1100),
+        ("Via1", 1400, 6100),
+    ]
+    # the pads and the patch are not wires; the Metal2 wire is snapped onto the via centres
+    assert len(wires) == 1
+    w = wires[0]
+    assert w["layer"] == "Metal2" and w["width"] == 200
+    assert w["points"] == [{"x": 1400, "y": 1100}, {"x": 1400, "y": 6100}]
+
+
+def test_nets_come_from_the_geometry_and_open_nets_are_reported(host: Any) -> None:
+    tech, _ = _routed_gds()
+    wires, vias = host.extract_routing(_Gdspy, tech, "place.gds", "route.gds", {"via_endcap": 50})
+    shapes = host.routed_shapes(_Gdspy, tech, "place.gds", "route.gds")
+    assert {s["layer"] for s in shapes} == {"Metal1", "Metal2", "Via1"}
+    pins = [
+        ("a", "Metal1", {"x1": 1000, "y1": 1000, "x2": 1700, "y2": 1200}),
+        ("a", "Metal1", {"x1": 1000, "y1": 6000, "x2": 1700, "y2": 6200}),
+        ("b", "Metal1", {"x1": 9000, "y1": 0, "x2": 9100, "y2": 100}),
+        ("b", "Metal1", {"x1": 9000, "y1": 500, "x2": 9100, "y2": 600}),
+    ]
+    open_nets = host.attribute_nets(tech, wires, vias, pins, shapes)
+    assert [w["net"] for w in wires] == ["a"] and {v["net"] for v in vias} == {"a"}
+    assert open_nets == ["b"]  # a is joined through the vias and the wire; b is not routed
+
+
+def test_shapes_are_written_as_is_with_pin_labels() -> None:
+    tech = ihp.anaroute_tech(ihp_tech())
+    pin = Pin(name="D", shapes=[LayerRect(layer="Metal1", rect=Rect(x1=0, y1=0, x2=700, y2=200))])
+    problem = RoutingProblem(
+        tech=tech,
+        instances=[
+            PlacedBlock(
+                name="M1", block="b", x=0, y=0, bbox=Rect(x1=0, y1=0, x2=800, y2=300), pins=[pin]
+            )
+        ],
+        nets=[RoutingNet(name="n1", pins=[PinRef(instance="M1", pin="D")])],
+        region=Rect(x1=0, y1=0, x2=1000, y2=1000),
+    )
+    routing = Routing(
+        shapes=[
+            LayerRect(layer="Metal2", rect=Rect(x1=100, y1=0, x2=300, y2=900)),
+            LayerRect(layer="Via1", rect=Rect(x1=105, y1=5, x2=295, y2=195)),
+        ]
+    )
+    assert geo.validate_routing(problem, routing) == []
+    boxes, texts = geo.routing_shapes(problem, routing)
+    assert boxes == [
+        {"l": 10, "d": 0, "x1": 100, "y1": 0, "x2": 300, "y2": 900},
+        {"l": 19, "d": 0, "x1": 105, "y1": 5, "x2": 295, "y2": 195},
+    ]
+    assert [(t["text"], t["l"], t["d"]) for t in texts] == [("n1", 8, 25)]
+    bad = Routing(shapes=[LayerRect(layer="Metal9", rect=Rect(x1=0, y1=0, x2=1, y2=1))])
+    assert "unknown layer" in geo.validate_routing(problem, bad)[0]
+
+
+def test_ihp_problem_keeps_metal1_to_metal_n(host: Any) -> None:
+    tech = ihp_tech()
+    pin = Pin(
+        name="D",
+        shapes=[
+            LayerRect(layer="Metal1", rect=Rect(x1=0, y1=0, x2=700, y2=200)),
+            LayerRect(layer="TopMetal1", rect=Rect(x1=0, y1=0, x2=700, y2=200)),
+        ],
+    )
+    problem = RoutingProblem(
+        tech=tech,
+        instances=[
+            PlacedBlock(
+                name="M1", block="b", x=0, y=0, bbox=Rect(x1=0, y1=0, x2=800, y2=300), pins=[pin]
+            )
+        ],
+        nets=[],
+        region=Rect(x1=0, y1=0, x2=1000, y2=1000),
+    )
+    sent = plugins._ihp_problem(problem, 3)
+    assert [la.name for la in sent.tech.layers] == ["Metal1", "Metal2", "Metal3"]
+    assert [s.layer for s in sent.instances[0].pins[0].shapes] == ["Metal1"]
+    assert len(problem.tech.layers) == 4  # the original is untouched
+    msgs: list[str] = []
+    plugins._note(msgs, tech)
+    assert msgs == ["MAGICAL on IHP SG13G2 (real PDK geometry)"]
+    mock_msgs: list[str] = []
+    plugins._note(mock_msgs, plugins.mock_tech())
+    assert "mock PDK" in mock_msgs[0]
+
+
+# ---------------------------------------------------------------- stage dispatch
+
+
+def _ctx(tmp_path: Path, pdk: str | None) -> BackendContext:
+    return BackendContext(project_root=tmp_path, run_dir=tmp_path / "run", pdk=pdk)
+
+
+def test_the_ihp_path_is_chosen_by_option_or_design_pdk(tmp_path: Path) -> None:
+    assert ihp_flow.wants_ihp(_ctx(tmp_path, "ihp-sg13g2"), {})
+    assert ihp_flow.wants_ihp(_ctx(tmp_path, None), {"pdk": "ihp-sg13g2"})
+    assert not ihp_flow.wants_ihp(_ctx(tmp_path, "ihp-sg13g2"), {"pdk": "mock"})
+    assert not ihp_flow.wants_ihp(_ctx(tmp_path, None), {})
+    assert ihp_flow.wants_ihp(_ctx(tmp_path, "sky130A"), {})  # sky130A has a profile too
+    assert not ihp_flow.wants_ihp(_ctx(tmp_path, "mock65"), {})
+    run = tmp_path / "routed"
+    run.mkdir()
+    (run / "problem.json").write_text("{}")
+    assert ihp_flow.is_ihp_ref(LayoutRef(kind="native", run_dir=str(run)))
+    assert ihp_flow.is_ihp_ref(LayoutRef(kind="gds", path=str(run / "routed.gds")))
+    assert not ihp_flow.is_ihp_ref(LayoutRef(kind="gds", path=str(tmp_path / "x.gds")))
+    assert not ihp_flow.is_ihp_ref(LayoutRef(kind="magical_run", run_dir=str(run)))
+    assert not ihp_flow.is_ihp_ref(None)
+
+
+class _FakeNative:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, Any]] = []
+
+    async def handle(self, op: str, req: Any, ctx: BackendContext) -> OpResult:
+        self.calls.append((op, req))
+        kind = "gds" if op == "layout.route" else "native"
+        ref = LayoutRef(kind=kind, backend="native", run_dir="/r", path="/r/routed.gds")
+        return LayoutRefResult(ok=True, messages=[f"native {op}"], layout=ref)
+
+
+async def test_the_ihp_path_runs_native_devices_ideaplace_and_anaroute(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _FakeNative()
+    monkeypatch.setattr(ihp_flow, "_native", lambda: fake)
+    backend = mg.MagicalBackend()
+    ctx = _ctx(tmp_path, "ihp-sg13g2")
+    create = await backend.handle(
+        "layout.create_from_netlist",
+        CreateFromNetlistRequest(netlist_text=".subckt t a\n.ends t\n", name="t"),
+        ctx,
+    )
+    assert create.ok and create.messages[0] == ihp_flow.PATH_NOTE
+    assert "mock-PDK flow was not used" in create.messages[0]
+    op, req = fake.calls[0]
+    assert op == "layout.create_from_netlist" and req.options["pdk"] == "ihp-sg13g2"
+    assert req.out_dir.endswith("/magical")  # inside the design/job magical run directory
+    assert isinstance(create, LayoutRefResult) and create.layout is not None
+    assert create.layout.backend == "magical"
+
+    ref = LayoutRef(kind="native", backend="magical", run_dir="/r")
+    placed = await backend.handle("layout.place", PlaceRequest(layout=ref, placer="rows"), ctx)
+    assert placed.ok and "placer 'rows' ignored" in " ".join(placed.messages)
+    assert fake.calls[1][1].placer == "magical.ideaplace"
+
+    routed = await backend.handle("layout.route", RouteRequest(layout=ref), ctx)
+    assert routed.ok and fake.calls[2][1].router == "magical.anaroute"
+    assert isinstance(routed, LayoutRefResult) and routed.layout is not None
+    assert routed.layout.kind == "gds" and routed.layout.backend == "magical"
+
+    (tmp_path / "r").mkdir()
+    checked = await backend.handle(
+        "layout.check",
+        LayoutCheckRequest(layout=LayoutRef(kind="native", run_dir=str(tmp_path / "r"))),
+        ctx,
+    )
+    assert checked.ok and "verify.drc" in " ".join(checked.messages)
+
+
+# ---- PDK-aware cell algorithms -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("pdk", "labels"),
+    [
+        (
+            "ihp-sg13g2",
+            [
+                "Native PCell devices (IHP SG13G2)",
+                "MAGICAL devices (IHP SG13G2 port)",
+                "Device_generator (mock PDK)",
+            ],
+        ),
+        ("sky130A", ["Native PCell devices (SKY130A)", "Device_generator (mock PDK)"]),
+    ],
+)
+async def test_cell_algorithms_offer_native_pcells_when_the_pdk_has_a_profile(
+    tmp_path: Path, pdk: str, labels: list[str]
+) -> None:
+    algs = await mg.MagicalBackend().algorithms("cell", _ctx(tmp_path, pdk))
+    assert [a.label for a in algs] == labels
+    assert [a.default for a in algs] == [True] + [False] * (len(labels) - 1)
+    assert "x-request" not in algs[0].options_schema
+    assert algs[-1].options_schema["x-request"] == {"pdk": "mock"}
+    if pdk == "ihp-sg13g2":
+        # the device source option is shown on both IHP algorithms; the port's one selects it
+        native, own = algs[0], algs[1]
+        prop = native.options_schema["properties"]["devices"]
+        assert prop["enum"] == ["native", "magical"] and prop["default"] == "native"
+        assert own.options_schema["x-request"] == {"devices": "magical"}
+    else:
+        assert "devices" not in algs[0].options_schema["properties"]
+
+
+@pytest.mark.parametrize("pdk", [None, "mockPDK", "unknown"])
+async def test_cell_algorithms_are_mock_only_without_a_profile(
+    tmp_path: Path, pdk: str | None
+) -> None:
+    algs = await mg.MagicalBackend().algorithms("cell", _ctx(tmp_path, pdk))
+    assert [a.name for a in algs] == ["device_generator"]
+    assert algs[0].default
+
+
+async def test_the_selected_cell_algorithm_drives_the_path(tmp_path: Path) -> None:
+    algs = await mg.MagicalBackend().algorithms("cell", _ctx(tmp_path, "ihp-sg13g2"))
+    ctx = _ctx(tmp_path, "ihp-sg13g2")
+    native_opts: dict[str, Any] = dict(algs[0].options_schema.get("x-request") or {})
+    mock_opts: dict[str, Any] = dict(algs[-1].options_schema["x-request"])
+    own_opts: dict[str, Any] = dict(algs[1].options_schema["x-request"])
+    assert ihp_flow.wants_ihp(ctx, native_opts) and ihp_flow.wants_ihp(ctx, own_opts)
+    assert ihp_flow.devices_option(own_opts) == "magical"
+    assert ihp_flow.devices_option(native_opts) == "native"
+    assert not ihp_flow.wants_ihp(ctx, mock_opts)
+
+
+# ---------------------------------------------------------------- pin access pre-check
+
+
+def _access_problem(gate_x2: int = 2000) -> dict[str, Any]:
+    """A 0.3 um gate pad `G` between two strips of other nets: `D` 200 nm left, `S` at `gate_x2`."""
+    tech = ihp.anaroute_tech(ihp_tech()).model_dump(mode="json")
+
+    def pin(name: str, x1: int, y1: int, x2: int, y2: int) -> dict[str, Any]:
+        return {
+            "name": name,
+            "shapes": [{"layer": "Metal1", "rect": dict(x1=x1, y1=y1, x2=x2, y2=y2)}],
+        }
+
+    inst = {
+        "name": "M1",
+        "pins": [
+            pin("G", 1400, 1000, 1700, 1300),
+            pin("S", gate_x2, 0, gate_x2 + 160, 2000),
+            pin("D", 1040, 0, 1200, 2000),
+        ],
+    }
+    far = {"name": "M2", "pins": [pin("G", 9000, 1000, 9300, 1300)]}
+    nets = [
+        {"name": "n1", "pins": [{"instance": "M1", "pin": "G"}, {"instance": "M2", "pin": "G"}]},
+        {"name": "vss", "pins": [{"instance": "M1", "pin": "S"}]},
+        {"name": "vdd", "pins": [{"instance": "M1", "pin": "D"}]},
+    ]
+    return {"tech": tech, "instances": [inst, far], "nets": nets, "obstructions": []}
+
+
+def test_pin_with_no_clean_via_landing_site_is_reported(host: Any) -> None:
+    # strips 25 nm and 200 nm from the pad: no 290 nm via pad on it keeps 180 nm to both
+    blocked = host.pin_access_blockers(_access_problem(1725), 100, 1400, 1000, 50)
+    assert list(blocked) == [("M1", "G")]
+    assert "M1.S" in blocked[("M1", "G")] and "180 nm" in blocked[("M1", "G")]
+
+
+def test_pin_with_room_for_the_via_pad_is_reachable(host: Any) -> None:
+    assert host.pin_access_blockers(_access_problem(2300), 100, 1400, 1000, 50) == {}
+
+
+def test_pad_clearance_is_the_larger_axis_gap(host: Any) -> None:
+    pad = (0, 0, 100, 100)
+    assert host._pad_clearance(pad, [("a", (150, 0, 200, 100)), ("b", (130, 140, 200, 200))]) == (
+        40,
+        "b",
+    )
+
+
+def test_path_note_names_the_pdk_of_the_run(tmp_path: Path) -> None:
+    note = ihp_flow.path_note(None, "ihp-sg13g2")
+    assert "MAGICAL on IHP SG13G2: native devices" in note
+    note = ihp_flow.path_note(None, "sky130A")
+    assert "MAGICAL on SKY130A" in note and "IHP" not in note
+    lib = tmp_path / "device_lib.json"
+    lib.write_text('{"producer": "magical", "pdk": "sky130A", "cell": "c", "generator": "magical"}')
+    note = ihp_flow.path_note(str(lib), "ihp-sg13g2")  # the library's PDK wins
+    assert "MAGICAL on SKY130A: MAGICAL's own devices" in note

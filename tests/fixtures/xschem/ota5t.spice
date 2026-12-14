@@ -1,0 +1,8 @@
+* 5-transistor OTA, IHP SG13G2
+.subckt ota5t inp inn out vb vdd vss
+XM1 n1 inp tail vss sg13_lv_nmos w=4u l=0.5u ng=2 m=1
+XM2 out inn tail vss sg13_lv_nmos w=4u l=0.5u ng=2 m=1
+XM3 n1 n1 vdd vdd sg13_lv_pmos w=6u l=0.5u ng=2 m=1
+XM4 out n1 vdd vdd sg13_lv_pmos w=6u l=0.5u ng=2 m=1
+XM5 tail vb vss vss sg13_lv_nmos w=8u l=1u ng=4 m=1
+.ends ota5t

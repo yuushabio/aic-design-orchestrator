@@ -1,0 +1,11 @@
+--- name_unit_def.h	2026-11-08 00:21:47.963423993 +0100
++++ name_unit_def.h	2026-11-08 00:21:47.966273115 +0100
+@@ -66,7 +66,7 @@
+ 
+ name_unit_type const name_unit = "name_unit";
+ 
+-auto check_str = [](auto &ctx) { x3::_pass(ctx) = (std::isalpha(x3::_attr(ctx).at(0)) != 0); };
++static auto check_str = [](auto &ctx) { x3::_pass(ctx) = (std::isalpha(x3::_attr(ctx).at(0)) != 0); };
+ 
+ /** A string with no spaces, parentheses, angle brackets, colon, commas, or stars.
+  */

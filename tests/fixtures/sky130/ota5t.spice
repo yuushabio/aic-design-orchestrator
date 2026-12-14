@@ -1,0 +1,8 @@
+* 5-transistor OTA, SkyWater SKY130A (sky130_fd_pr 1.8 V devices; w and l in um, no suffix)
+.subckt ota5t inp inn out vb vdd vss
+XM1 n1 inp tail vss sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 mult=1
+XM2 out inn tail vss sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 mult=1
+XM3 n1 n1 vdd vdd sky130_fd_pr__pfet_01v8 w=8 l=0.5 nf=2 mult=1
+XM4 out n1 vdd vdd sky130_fd_pr__pfet_01v8 w=8 l=0.5 nf=2 mult=1
+XM5 tail vb vss vss sky130_fd_pr__nfet_01v8 w=4 l=1 nf=1 mult=1
+.ends ota5t

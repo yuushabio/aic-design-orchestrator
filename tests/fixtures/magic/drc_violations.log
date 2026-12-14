@@ -1,0 +1,9 @@
+Loading DRC CIF style.
+Total DRC errors found: 5
+AICDO_TOP bad
+AICDO_DRC	4	Metal1 width < 0.16um (M1.a)
+AICDO_DRC	2	Metal1 spacing < 0.18um (M1.b)
+AICDO_DRC	1	Metal2 minimum area < 0.144um^2 (M2.d)
+AICDO_DRC	2	Metal1 minimum area < 0.09um^2 (M1.d)
+AICDO_DRC	1	Metal1 width < 0.16um (M1.a)
+AICDO_DONE

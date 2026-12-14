@@ -1,0 +1,14 @@
+# schematic-only generator (no layout class): bag3_digital inverter schematic.
+sch_class: bag3_digital.schematic.inv.bag3_digital__inv
+impl_lib: AICDO_INV_SCH
+impl_cell: aicdo_inv_sch
+root_dir: gen_outputs/inv_sch
+
+params:
+  lch: 30
+  w_p: 110
+  w_n: 84
+  th_p: standard
+  th_n: standard
+  seg_p: 2
+  seg_n: 2

@@ -1,0 +1,134 @@
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+[project]
+name = "aicdo"
+version = "0.1.0"
+description = "Analog IC Design Orchestrator: one API, CLI and GUI over many EDA backends"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2",
+  "fastapi",
+  "uvicorn",
+  "typer",
+  "httpx",
+  "pyyaml",
+  "rich",
+  "websockets",
+  "python-multipart",
+]
+
+[project.scripts]
+aicdo = "aicdo.cli.main:app"
+
+[project.optional-dependencies]
+virtuoso = ["skillbridge>=1.7"]
+
+[project.entry-points."aicdo.backends"]
+core = "aicdo.backends.core:CoreBackend"
+fake = "aicdo.backends.fake:FakeBackend"
+klayout = "aicdo.backends.klayout:KLayoutBackend"
+magic = "aicdo.backends.magic:MagicBackend"
+xschem = "aicdo.backends.xschem:XschemBackend"
+bag = "aicdo.backends.bag:BagBackend"
+aicl-copilot-studio = "aicdo.backends.aicl:AiclBackend"
+analace-kernel = "aicdo.backends.analace_kernel:AnalaceKernelBackend"
+align = "aicdo.backends.align:AlignBackend"
+magical = "aicdo.backends.magical:MagicalBackend"
+virtuoso = "aicdo.backends.virtuoso:VirtuosoBackend"
+ngspice = "aicdo.backends.ngspice:NgspiceBackend"
+xyce = "aicdo.backends.xyce:XyceBackend"
+vacask = "aicdo.backends.vacask:VacaskBackend"
+native = "aicdo.backends.native:NativeBackend"
+glayout = "aicdo.backends.glayout:GLayoutBackend"
+
+[project.entry-points."aicdo.netlist_dialects"]
+bag = "aicdo.backends.bag.dialect:BAG_DIALECT"
+
+[project.entry-points."aicdo.placers"]
+rows = "aicdo.plugins.reference.rows:RowsPlacer"
+anneal = "aicdo.plugins.reference.anneal:AnnealPlacer"
+"magical.ideaplace" = "aicdo.backends.magical.plugins:IdeaPlace"
+"magical.ideaplace_hier" = "aicdo.backends.magical.plugins:IdeaPlaceHier"
+
+[project.entry-points."aicdo.routers"]
+maze = "aicdo.plugins.reference.maze:MazeRouter"
+"magical.anaroute" = "aicdo.backends.magical.plugins:Anaroute"
+
+[project.entry-points."aicdo.constraint_finders"]
+pairs = "aicdo.plugins.reference.pairs:PairsFinder"
+"align.topology" = "aicdo.backends.align.plugin:AlignTopology"
+
+[tool.poetry]
+packages = [{ include = "aicdo", from = "src" }]
+include = [
+  { path = "src/aicdo/pdks/data/*.yaml", format = ["sdist", "wheel"] },
+  { path = "src/aicdo/templates/netlists/*", format = ["sdist", "wheel"] },
+  { path = "src/aicdo/api/static/**/*", format = ["sdist", "wheel"] },
+  { path = "src/aicdo/backends/align/pdks/**/*", format = ["sdist", "wheel"] },
+  { path = "src/aicdo/backends/bag/generators/**/*.yaml", format = ["sdist", "wheel"] },
+]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-asyncio = "*"
+respx = "*"
+ruff = "*"
+mypy = "*"
+types-pyyaml = "*"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "requires_klayout: needs KLayout",
+  "requires_magic: needs Magic",
+  "requires_xschem: needs xschem",
+  "requires_netgen: needs Netgen",
+  "requires_aicl_copilot_studio: needs a served AICL web editor",
+  "requires_analace_kernel: needs the ANALACE Kernel worker (analace-kernel-headless or a checkout venv)",
+  "requires_align: needs ALIGN",
+  "requires_magical: needs MAGICAL",
+  "requires_bag: needs BAG",
+  "requires_glayout: needs gLayout (scripts/glayout/install.sh)",
+  "requires_virtuoso: needs Virtuoso",
+  "requires_ngspice: needs ngspice",
+  "requires_xyce: needs Xyce",
+  "requires_vacask: needs VACASK 0.3.4 and the converted IHP SG13G2 model overlay",
+  "slow: long-running integration test",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# ALIGN PDK plugin code (forked from SKY130_PDK, runs inside ALIGN, not our style) and the
+# py3.8 scripts that run in MAGICAL's interpreter; the BAG generator package (runs in BAG's
+# python 3.10 env, written in BAG3's style against bag/xbase, which are not installed here)
+extend-exclude = [
+  "src/aicdo/backends/align/pdks",
+  "src/aicdo/backends/bag/generators",
+  "src/aicdo/backends/magical/driver.py",
+  "src/aicdo/backends/magical/plugin_host.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+exclude = [
+  "src/aicdo/backends/align/pdks/",
+  "src/aicdo/backends/bag/generators/",
+  "src/aicdo/backends/magical/driver\\.py",
+  "src/aicdo/backends/magical/plugin_host\\.py",
+  "src/aicdo/backends/glayout/worker\\.py",
+]

@@ -1,0 +1,13 @@
+diff --git a/flow/cpp/magical_flow/CMakeLists.txt b/flow/cpp/magical_flow/CMakeLists.txt
+index 5547439..9b4d03c 100644
+--- a/flow/cpp/magical_flow/CMakeLists.txt
++++ b/flow/cpp/magical_flow/CMakeLists.txt
+@@ -28,7 +28,7 @@ message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX}")
+ 
+ # deal with GCC dual ABI issue 
+ if(NOT CMAKE_CXX_ABI)
+-    set(CMAKE_CXX_ABI 0 CACHE STRING
++    set(CMAKE_CXX_ABI 1 CACHE STRING
+         "Choose the value for _GLIBCXX_USE_CXX11_ABI, options are: 0|1."
+         FORCE)
+ endif(NOT CMAKE_CXX_ABI)

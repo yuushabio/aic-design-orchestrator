@@ -1,0 +1,83 @@
+/* The simulation setup, laid out like the AICL Studio's Simulate page: titled blocks, a segmented source choice, a readiness line,
+   class cards, a port role table, a short parameter form. Tokens: styles/tokens.css. */
+.block { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--border); min-width: 0; }
+.block:first-child { border-top: 0; padding-top: 0; }
+.blockTitle { font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); display: flex; gap: var(--sp-2); align-items: baseline; flex-wrap: wrap; }
+.blockTitle small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-faint); font-size: var(--fs-xs); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: var(--r-md); overflow: hidden; align-self: flex-start; max-width: 100%; }
+.seg > button { border: 0; border-radius: 0; min-height: 28px; font-size: var(--fs-md); background: var(--surface); padding: 0 var(--sp-3); }
+.seg > button + button { border-left: 1px solid var(--border-strong); }
+.seg > button[aria-checked="true"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.seg > button:disabled { color: var(--text-faint); }
+.ready { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); color: var(--text-dim); }
+.ready span { display: inline-flex; gap: 4px; align-items: baseline; }
+.yes { color: var(--ok); }
+.no { color: var(--err); }
+.na { color: var(--text-faint); }
+.row { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: start; font-size: var(--fs-md); }
+.row > label { color: var(--text-dim); padding-top: 5px; }
+.row select, .row input:not([type="checkbox"]):not([type="radio"]) { max-width: 360px; }
+.hint { color: var(--text-dim); font-size: var(--fs-sm); }
+.problem { color: var(--err); font-size: var(--fs-sm); }
+.groupHead { font-size: var(--fs-xs); font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: var(--sp-1); }
+.classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-2); align-items: stretch; }
+.class { display: flex; flex-direction: column; justify-content: flex-start; align-content: flex-start; gap: 2px; min-width: 0; height: 100%; text-align: left; height: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); align-items: flex-start; }
+.class:hover { border-color: var(--border-strong); }
+.class[aria-checked="true"] { border-color: var(--accent); background: var(--accent-bg); }
+.classGroup { font-size: var(--fs-xs); font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+.className { font-weight: 600; font-size: var(--fs-md); }
+.classText { font-size: var(--fs-xs); color: var(--text-dim); font-weight: 400; line-height: 1.35; white-space: normal; }
+.classMetrics { font-size: var(--fs-xs); color: var(--text-faint); font-weight: 400; white-space: normal; }
+/* One field grid for every form section (variant, extra-port rows, parameters, metric targets, options): equal-width
+   columns (>= 180px), label above the control, filled left to right row by row; a single column when the pane is narrower. */
+.variants, .params, .targets, .extraRow, .optionsGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--sp-2) var(--sp-3); align-items: end; max-width: 760px; min-width: 0; }
+.variants label, .params label, .targets label, .extraRow label, .optionsGrid label { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--text-dim); min-width: 0; }
+.variants label > span, .params label > span, .targets label > span, .extraRow label > span, .optionsGrid label > span { line-height: 1.3; }
+.variants select, .variants input:not([type="checkbox"]), .params input, .params select, .targets input, .extraRow select, .extraRow input, .optionsGrid select, .optionsGrid input { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+.params input, .targets input, .extraRow input, .optionsGrid input { font-family: var(--mono); }
+.variants label.check { flex-direction: row; align-items: center; gap: var(--sp-1); font-size: var(--fs-md); color: var(--text); min-height: var(--control-h); }
+.targets input[aria-invalid="true"] { border-color: var(--err); }
+.params small { font-size: var(--fs-xs); color: var(--text-faint); line-height: 1.3; }
+.need { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
+.ok { color: var(--ok); }
+.missing { color: var(--err); }
+.tag { font-size: var(--fs-xs); border-radius: var(--r-pill); padding: 0 6px; background: var(--surface-3); color: var(--text-dim); margin-left: var(--sp-1); white-space: nowrap; }
+.tag.needed { background: var(--err-bg); color: var(--err); }
+
+/* ---- result cards ---- */
+.cards { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cardsBar { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-dim); }
+.cardsBar .grow { margin-left: auto; display: flex; gap: var(--sp-2); align-items: center; }
+.rcard { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.rcard[data-selected="true"] { border-color: var(--accent); }
+.rhead { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.rtitle { font-weight: 650; font-size: var(--fs-base); }
+.rmeta { font-size: var(--fs-xs); color: var(--text-dim); }
+.rhead .grow { margin-left: auto; display: flex; gap: var(--sp-2); align-items: center; }
+.rtable { border-collapse: collapse; font-size: var(--fs-md); max-width: 640px; width: 100%; }
+.rtable th { text-align: left; font-size: var(--fs-xs); color: var(--text-dim); font-weight: 500; padding: 2px var(--sp-2); }
+.rtable td { padding: 3px var(--sp-2); border-top: 1px solid var(--border); }
+.rtable .num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+.pass { color: var(--ok); font-weight: 600; }
+.fail { color: var(--err); font-weight: 600; }
+.verdict { font-size: var(--fs-sm); }
+
+/* ---- extra ports: one wrapping row per port (the setup pane is narrow) ---- */
+
+/* ---- port roles: fixed column template so every row lines up ---- */
+.roles { border-collapse: collapse; width: 100%; max-width: 760px; table-layout: fixed; }
+.roles th { text-align: left; font-size: var(--fs-xs); color: var(--text-dim); font-weight: 500; padding: 2px var(--sp-2) 2px 0; }
+.roles td { padding: 3px var(--sp-2) 3px 0; border-top: 1px solid var(--border); vertical-align: middle; }
+.roles th:nth-child(1) { width: 22%; } .roles th:nth-child(2) { width: 34%; }
+.roles select, .roles input { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+.roles input { font-family: var(--mono); }
+.port { font-family: var(--mono); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.biasRow { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: var(--sp-1); align-items: center; }
+
+/* ---- extra ports: each port is one grid of fields (node, kind, values, reference, name, remove) ---- */
+.extra { display: flex; flex-direction: column; max-width: 760px; }
+.extraRow { padding: var(--sp-2) 0; border-top: 1px solid var(--border); }
+.extraRow:first-child { border-top: 0; }
+.extraVal { display: contents; }
+.extraRow > button { justify-self: end; }
+@media (max-width: 480px) { .biasRow { grid-template-columns: 56px minmax(0, 1fr); } }

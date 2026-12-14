@@ -1,0 +1,57 @@
+.viewer { display: flex; flex-direction: column; gap: 6px; min-width: 0; container-type: inline-size; }
+/* In a workspace panel the viewer takes the pane's whole body: the canvas gets what is left, nothing has a fixed pixel size. */
+.fill { flex: 1 1 0; min-height: 0; }
+.panelRoot { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1 1 0; }
+.panelRoot > .viewer { flex: 1 1 0; }
+.toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.toolbar select { max-width: 220px; }
+.grow { flex: 1; }
+.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.notice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 10px; background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); font-size: var(--fs-sm); }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); gap: 8px; height: 520px; min-width: 0; }
+.bodyFill { flex: 1 1 0; min-height: 120px; height: auto; grid-template-rows: minmax(0, 1fr); }
+.stage { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--canvas-bg); outline-offset: -2px; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--canvas-fg); pointer-events: none; background: color-mix(in srgb, var(--canvas-bg) 45%, transparent); }
+/* A clean DRC run draws nothing: a small tag on the canvas says so instead (pointer events pass through to the canvas). */
+.cleanTag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); font-size: var(--fs-sm); font-weight: 600; pointer-events: none; }
+.stage[data-bg="white"] .overlay { color: var(--text-dim); background: color-mix(in srgb, white 60%, transparent); }
+.compact { grid-template-columns: minmax(0, 1fr); height: 420px; }
+.side { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; justify-content: center; padding: 6px 4px; font-size: var(--fs-sm); min-height: 30px; }
+.tabs button.on { border-bottom: 2px solid var(--accent); background: transparent; }
+.list { overflow: auto; min-height: 0; flex: 1; padding: 4px 6px; }
+.listHead { display: flex; align-items: center; gap: 6px; padding: 2px 0 6px; font-size: var(--fs-sm); position: sticky; top: 0; background: var(--surface); }
+.listHead button { padding: 0 8px; font-size: var(--fs-sm); min-height: 22px; }
+.row { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: var(--fs-sm); }
+.row input { margin: 0; padding: 0; }
+.swatch { flex: none; width: 16px; height: 12px; border-radius: 2px; box-sizing: border-box; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.legendIcon { flex: none; color: var(--text-dim); }
+.scope { font-size: var(--fs-xs); min-height: 20px; padding: 0 2px; }
+.lcount { display: inline-flex; align-items: center; gap: 2px; color: var(--text-dim); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.sep { border-top: 1px solid var(--border); margin: 4px 0; }
+.mini { padding: 1px 4px; border: 0; background: transparent; color: var(--text-dim); min-height: 0; }
+.link { border: 0; background: transparent; padding: 0; min-height: 0; flex: 1; justify-content: flex-start; text-align: left; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.items { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 0 6px 22px; }
+.item { padding: 1px 6px; font-size: var(--fs-xs); min-height: 0; }
+.warnText { color: var(--warn); font-size: var(--fs-sm); padding-top: 6px; overflow-wrap: anywhere; }
+.pad { padding: 6px 8px; font-size: var(--fs-sm); }
+.status { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); min-height: 18px; }
+.mono { font-family: var(--mono); }
+.measure { color: var(--warn); font-family: var(--mono); }
+.panelTabs { margin-bottom: var(--sp-2); align-self: flex-start; flex: none; }
+.note { color: var(--text-dim); font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
+.previewImg { display: block; margin-top: var(--sp-2); max-width: 100%; max-height: 420px; background: var(--image-bg); border: 1px solid var(--border); border-radius: var(--r-md); }
+/* Narrow pane (the width of the viewer, not the window): the legend narrows, then drops below the canvas. */
+@container (max-width: 560px) {
+  .body:not(.compact) { grid-template-columns: minmax(0, 1fr) minmax(0, 120px); gap: 6px; }
+  .side .count, .side .lcount, .side .mini, .listHead span { display: none; }
+  .tabs button { padding: 6px 2px; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@container (max-width: 340px) {
+  .body:not(.compact) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 40%); }
+}
+.dimSlider { width: 90px; min-width: 0; accent-color: var(--accent); }

@@ -1,0 +1,7 @@
+cell  kind    x     y      w     h     orient
+XM1   TSCell  1     3.845  2.8   3.53  R0
+XM2   TSCell  3.8   3.845  2.8   3.53  R0
+XM3   TSCell  0.88  7.69   2.8   4.71  R0
+XM4   TSCell  3.68  7.69   2.8   4.71  R0
+XM5   TSCell  0     0      6.68  3.53  R0
+5 cell(s)

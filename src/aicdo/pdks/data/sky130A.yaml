@@ -1,0 +1,94 @@
+# Paths relative to pdk_root = <open_pdks install>/sky130A (verified against an open_pdks
+# install with volare sky130A: libs.tech/{klayout,magic,netgen,ngspice,xschem}, libs.ref/*).
+name: sky130A
+description: SkyWater SKY130 (open_pdks variant A)
+container_subdir: sky130A
+layer_map: libs.tech/klayout/tech/sky130A.map
+layer_properties: libs.tech/klayout/tech/sky130A.lyp
+# Routing geometry: li1 (local interconnect), met1..met5, mcon/via..via4 (the hd stdcell tech LEF
+# is the only tech LEF in the install; the metal stack is the same for every sky130 library).
+tech_lef: libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef
+# The install's .lyt names `sky130.lyp`, which does not exist; `sky130A.lyp` is the real file.
+klayout_tech: libs.tech/klayout/tech/sky130A.lyt
+drc:
+  klayout: libs.tech/klayout/drc/sky130A_mr.drc
+  magic: libs.tech/magic/sky130A.tech
+lvs:
+  klayout: libs.tech/klayout/lvs/sky130.lvs
+  netgen: libs.tech/netgen/sky130A_setup.tcl
+magic_rc: libs.tech/magic/sky130A.magicrc
+xschem_rc: libs.tech/xschem/xschemrc
+model_paths:
+  - libs.tech/ngspice
+  - libs.ref/sky130_fd_pr/spice
+# ngspice: libs.tech/ngspice/sky130.lib.spice has one `.lib <corner>` section per corner
+# (tt ss ff sf fs, plus ll/hh/hl/lh resistor/cap corners and *_mm mismatch ones). Models are
+# BSIM4 (level 54) inside `.subckt sky130_fd_pr__nfet_01v8 ...`, so no OSDI is needed.
+# Xyce: the install has no Xyce-specific models; see docs/backends/xyce.md for what loads.
+sim:
+  ngspice:
+    default_corner: tt
+    libs:
+      - file: libs.tech/ngspice/sky130.lib.spice
+        sections: {tt: tt, ss: ss, ff: ff, sf: sf, fs: fs}
+  # Xyce reads the same ngspice library (BSIM4 level 54 is accepted as level 14); see
+  # docs/backends/xyce.md for the result.
+  xyce:
+    default_corner: tt
+    libs:
+      - file: libs.tech/ngspice/sky130.lib.spice
+        sections: {tt: tt, ss: ss, ff: ff, sf: sf, fs: fs}
+# GDS layer/datatype of the front-end layers (libs.tech/klayout/tech/sky130A.lyp)
+extra_layers:
+  nwell: [64, 20]
+  diff: [65, 20]
+  tap: [65, 44]
+  poly: [66, 20]
+  licon1: [66, 44]
+  nsdm: [93, 44]
+  psdm: [94, 20]
+  npc: [95, 20]
+boundary: [prBoundary, 235, 4]
+pin_datatype: 16
+label_datatype: 5
+lef_pads: true
+# The sky130 DRC deck skips every rule group unless it is switched on.
+drc_vars: {feol: "true", beol: "true", offgrid: "true", floating_met: "false"}
+lvs_vars: {run_mode: flat, convert_subckts: "true"}
+label_ports_only: true
+well_spacing_um: 1.27
+# open_pdks magic rc files read $PDK_ROOT (the directory that holds sky130A) and $PDK.
+env: {PDK_ROOT: "{parent}", PDK: "{name}"}
+magic_ports: true
+# Primitive devices as the PDK's tools read them in a standard netlist (xschem form: plain
+# micrometre numbers, `w` per finger, `mult` multiplier). Used by the netlist converter.
+device_cards:
+  - models: 'sky130_fd_pr__(nfet|pfet)_[a-z0-9_]+'
+    card: X
+    terminals: [d, g, s, b]
+    params: {w: null, l: null, nf: 1, mult: 1}
+    param_aliases: {ng: nf, m: mult}
+    fingers: nf
+    multiplier: mult
+    w_total: false
+    lvs_card: M
+    substrate_terminal: b   # a p-substrate process: the NMOS bulk is the substrate
+    substrate_models: 'sky130_fd_pr__nfet_[a-z0-9_]+'
+    length_unit: 1.0e-6
+    length_suffix: ''
+    plain_length_unit: 1.0e-6
+  - models: 'sky130_fd_pr__cap_mim_m[23]_[12]'
+    card: X
+    terminals: [p, n]
+    params: {w: null, l: null, mf: 1}
+    param_aliases: {m: mf}
+    multiplier: mf
+    length_unit: 1.0e-6
+    length_suffix: ''
+    plain_length_unit: 1.0e-6
+# Primitives the schematic editor adds (sky130_fd_pr subckt models; w/l in microns as xschem writes them).
+devices:
+  - {kind: nmos, model: sky130_fd_pr__nfet_01v8, letter: X, pins: [D, G, S, B], params: {W: 1, L: 0.15, nf: 1, m: 1}, label: 1.8 V NMOS}
+  - {kind: pmos, model: sky130_fd_pr__pfet_01v8, letter: X, pins: [D, G, S, B], params: {W: 1, L: 0.15, nf: 1, m: 1}, label: 1.8 V PMOS}
+  - {kind: res, model: sky130_fd_pr__res_high_po_0p35, letter: X, pins: ["1", "2", B], params: {L: 2, mult: 1, m: 1}, label: high-poly resistor}
+  - {kind: cap, model: sky130_fd_pr__cap_mim_m3_1, letter: X, pins: ["1", "2"], params: {W: 5, L: 5, MF: 1, m: 1}, label: MIM capacitor}

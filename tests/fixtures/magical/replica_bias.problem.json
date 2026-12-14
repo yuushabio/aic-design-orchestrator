@@ -1,0 +1,1009 @@
+{
+ "instances": [
+  {
+   "name": "XCCN",
+   "block": "cmim_w16120_l16120",
+   "params": {
+    "pcell": "cmim",
+    "w": 1.612e-05,
+    "l": 1.612e-05
+   }
+  },
+  {
+   "name": "XCCP",
+   "block": "cmim_w16120_l16120",
+   "params": {
+    "pcell": "cmim",
+    "w": 1.612e-05,
+    "l": 1.612e-05
+   }
+  },
+  {
+   "name": "XCSN",
+   "block": "cmim_w10000_l10000",
+   "params": {
+    "pcell": "cmim",
+    "w": 1e-05,
+    "l": 1e-05
+   }
+  },
+  {
+   "name": "XCSP",
+   "block": "cmim_w10000_l10000",
+   "params": {
+    "pcell": "cmim",
+    "w": 1e-05,
+    "l": 1e-05
+   }
+  },
+  {
+   "name": "XMCML",
+   "block": "pmos_w2030_l520_ng1_t",
+   "params": {
+    "polarity": "p",
+    "w": 2.0299999999999996e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMCMLO",
+   "block": "pmos_w2030_l520_ng1_t",
+   "params": {
+    "polarity": "p",
+    "w": 2.0299999999999996e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMCMR",
+   "block": "nmos_w1230_l390_ng1_b",
+   "params": {
+    "polarity": "n",
+    "w": 1.2299999999999999e-06,
+    "l": 3.8999999999999997e-07,
+    "ng": 1,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMCMS",
+   "block": "nmos_w1230_l390_ng1_b",
+   "params": {
+    "polarity": "n",
+    "w": 1.2299999999999999e-06,
+    "l": 3.8999999999999997e-07,
+    "ng": 1,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMCMT",
+   "block": "nmos_w2510_l520_ng1_t",
+   "params": {
+    "polarity": "n",
+    "w": 2.5099999999999997e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMD1",
+   "block": "nmos_w1890_l260_ng1_b",
+   "params": {
+    "polarity": "n",
+    "w": 1.89e-06,
+    "l": 2.6e-07,
+    "ng": 1,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMDP1",
+   "block": "pmos_w6240_l260_ng2_t",
+   "params": {
+    "polarity": "p",
+    "w": 6.2399999999999995e-06,
+    "l": 2.6e-07,
+    "ng": 2,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMINN",
+   "block": "nmos_w20850_l390_ng5_b",
+   "params": {
+    "polarity": "n",
+    "w": 2.0850000000000002e-05,
+    "l": 3.8999999999999997e-07,
+    "ng": 5,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMINP",
+   "block": "nmos_w20850_l390_ng5_b",
+   "params": {
+    "polarity": "n",
+    "w": 2.0850000000000002e-05,
+    "l": 3.8999999999999997e-07,
+    "ng": 5,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMNCN",
+   "block": "nmos_w16080_l260_ng4_b",
+   "params": {
+    "polarity": "n",
+    "w": 1.608e-05,
+    "l": 2.6e-07,
+    "ng": 4,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMNCP",
+   "block": "nmos_w16080_l260_ng4_b",
+   "params": {
+    "polarity": "n",
+    "w": 1.608e-05,
+    "l": 2.6e-07,
+    "ng": 4,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPB2",
+   "block": "pmos_w4060_l520_ng1_t",
+   "params": {
+    "polarity": "p",
+    "w": 4.059999999999999e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPCN",
+   "block": "pmos_w53130_l260_ng11_t",
+   "params": {
+    "polarity": "p",
+    "w": 5.313e-05,
+    "l": 2.6e-07,
+    "ng": 11,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPCP",
+   "block": "pmos_w53130_l260_ng11_t",
+   "params": {
+    "polarity": "p",
+    "w": 5.313e-05,
+    "l": 2.6e-07,
+    "ng": 11,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPM",
+   "block": "pmos_w4870_l520_ng1_t",
+   "params": {
+    "polarity": "p",
+    "w": 4.87e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPTN",
+   "block": "pmos_w34510_l520_ng7_t",
+   "params": {
+    "polarity": "p",
+    "w": 3.450999999999999e-05,
+    "l": 5.2e-07,
+    "ng": 7,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMPTP",
+   "block": "pmos_w34510_l520_ng7_t",
+   "params": {
+    "polarity": "p",
+    "w": 3.450999999999999e-05,
+    "l": 5.2e-07,
+    "ng": 7,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMR1",
+   "block": "nmos_w2450_l390_ng1_b",
+   "params": {
+    "polarity": "n",
+    "w": 2.4500000000000003e-06,
+    "l": 3.8999999999999997e-07,
+    "ng": 1,
+    "tied": "False",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMREF",
+   "block": "nmos_w12570_l520_ng3_t",
+   "params": {
+    "polarity": "n",
+    "w": 1.257e-05,
+    "l": 5.2e-07,
+    "ng": 3,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMT1",
+   "block": "nmos_w5020_l520_ng2_t",
+   "params": {
+    "polarity": "n",
+    "w": 5.019999999999999e-06,
+    "l": 5.2e-07,
+    "ng": 2,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMT4",
+   "block": "nmos_w2510_l520_ng1_t",
+   "params": {
+    "polarity": "n",
+    "w": 2.5099999999999997e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMT5",
+   "block": "nmos_w3020_l520_ng1_t",
+   "params": {
+    "polarity": "n",
+    "w": 3.02e-06,
+    "l": 5.2e-07,
+    "ng": 1,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XMTAIL",
+   "block": "nmos_w42750_l520_ng9_t",
+   "params": {
+    "polarity": "n",
+    "w": 4.2749999999999996e-05,
+    "l": 5.2e-07,
+    "ng": 9,
+    "tied": "True",
+    "hv": "False"
+   }
+  },
+  {
+   "name": "XR1",
+   "block": "rppd_w500_l32500",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 3.25e-05,
+    "tap": "True"
+   }
+  },
+  {
+   "name": "XRB2",
+   "block": "rppd_w500_l55000",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 5.4999999999999995e-05,
+    "tap": "True"
+   }
+  },
+  {
+   "name": "XRSN",
+   "block": "rppd_w500_l9038000",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 0.009038,
+    "tap": "True"
+   }
+  },
+  {
+   "name": "XRSP",
+   "block": "rppd_w500_l9038000",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 0.009038,
+    "tap": "True"
+   }
+  },
+  {
+   "name": "XRZN",
+   "block": "rppd_w500_l5770",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 5.769999999999999e-06,
+    "tap": "True"
+   }
+  },
+  {
+   "name": "XRZP",
+   "block": "rppd_w500_l5770",
+   "params": {
+    "pcell": "rppd",
+    "w": 5e-07,
+    "l": 5.769999999999999e-06,
+    "tap": "True"
+   }
+  }
+ ],
+ "nets": [
+  {
+   "name": "vctrl",
+   "pins": [
+    {
+     "instance": "XCCN",
+     "pin": "PLUS"
+    },
+    {
+     "instance": "XCCP",
+     "pin": "PLUS"
+    },
+    {
+     "instance": "XMCMLO",
+     "pin": "D"
+    },
+    {
+     "instance": "XMCMR",
+     "pin": "D"
+    },
+    {
+     "instance": "XMPTN",
+     "pin": "G"
+    },
+    {
+     "instance": "XMPTP",
+     "pin": "G"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net13",
+   "pins": [
+    {
+     "instance": "XCCN",
+     "pin": "MINUS"
+    },
+    {
+     "instance": "XRZN",
+     "pin": "1"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net0",
+   "pins": [
+    {
+     "instance": "XCCP",
+     "pin": "MINUS"
+    },
+    {
+     "instance": "XRZP",
+     "pin": "1"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net12",
+   "pins": [
+    {
+     "instance": "XCSN",
+     "pin": "PLUS"
+    },
+    {
+     "instance": "XCSP",
+     "pin": "MINUS"
+    },
+    {
+     "instance": "XMCMS",
+     "pin": "G"
+    },
+    {
+     "instance": "XRSN",
+     "pin": "1"
+    },
+    {
+     "instance": "XRSP",
+     "pin": "2"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "voutn",
+   "pins": [
+    {
+     "instance": "XCSN",
+     "pin": "MINUS"
+    },
+    {
+     "instance": "XMNCP",
+     "pin": "D"
+    },
+    {
+     "instance": "XMPCN",
+     "pin": "D"
+    },
+    {
+     "instance": "XRSN",
+     "pin": "2"
+    },
+    {
+     "instance": "XRZN",
+     "pin": "2"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "voutp",
+   "pins": [
+    {
+     "instance": "XCSP",
+     "pin": "PLUS"
+    },
+    {
+     "instance": "XMNCN",
+     "pin": "D"
+    },
+    {
+     "instance": "XMPCP",
+     "pin": "D"
+    },
+    {
+     "instance": "XRSP",
+     "pin": "1"
+    },
+    {
+     "instance": "XRZP",
+     "pin": "2"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net8",
+   "pins": [
+    {
+     "instance": "XMCML",
+     "pin": "D"
+    },
+    {
+     "instance": "XMCML",
+     "pin": "G"
+    },
+    {
+     "instance": "XMCMLO",
+     "pin": "G"
+    },
+    {
+     "instance": "XMCMS",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "vdd",
+   "pins": [
+    {
+     "instance": "XMCML",
+     "pin": "S"
+    },
+    {
+     "instance": "XMCMLO",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPB2",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPM",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPTN",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPTP",
+     "pin": "S"
+    },
+    {
+     "instance": "XMR1",
+     "pin": "D"
+    },
+    {
+     "instance": "XRB2",
+     "pin": "1"
+    }
+   ],
+   "kind": "power"
+  },
+  {
+   "name": "vocm",
+   "pins": [
+    {
+     "instance": "XMCMR",
+     "pin": "G"
+    },
+    {
+     "instance": "XMR1",
+     "pin": "G"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net9",
+   "pins": [
+    {
+     "instance": "XMCMR",
+     "pin": "S"
+    },
+    {
+     "instance": "XMCMS",
+     "pin": "S"
+    },
+    {
+     "instance": "XMCMT",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "VSS",
+   "pins": [
+    {
+     "instance": "XMCMR",
+     "pin": "B"
+    },
+    {
+     "instance": "XMCMS",
+     "pin": "B"
+    },
+    {
+     "instance": "XMCMT",
+     "pin": "S"
+    },
+    {
+     "instance": "XMD1",
+     "pin": "B"
+    },
+    {
+     "instance": "XMINN",
+     "pin": "B"
+    },
+    {
+     "instance": "XMINP",
+     "pin": "B"
+    },
+    {
+     "instance": "XMNCN",
+     "pin": "B"
+    },
+    {
+     "instance": "XMNCP",
+     "pin": "B"
+    },
+    {
+     "instance": "XMR1",
+     "pin": "B"
+    },
+    {
+     "instance": "XMREF",
+     "pin": "S"
+    },
+    {
+     "instance": "XMT1",
+     "pin": "S"
+    },
+    {
+     "instance": "XMT4",
+     "pin": "S"
+    },
+    {
+     "instance": "XMT5",
+     "pin": "S"
+    },
+    {
+     "instance": "XMTAIL",
+     "pin": "S"
+    },
+    {
+     "instance": "XR1",
+     "pin": "B"
+    },
+    {
+     "instance": "XRB2",
+     "pin": "B"
+    },
+    {
+     "instance": "XRSN",
+     "pin": "B"
+    },
+    {
+     "instance": "XRSP",
+     "pin": "B"
+    },
+    {
+     "instance": "XRZN",
+     "pin": "B"
+    },
+    {
+     "instance": "XRZP",
+     "pin": "B"
+    }
+   ],
+   "kind": "ground"
+  },
+  {
+   "name": "iref",
+   "pins": [
+    {
+     "instance": "XMCMT",
+     "pin": "G"
+    },
+    {
+     "instance": "XMREF",
+     "pin": "D"
+    },
+    {
+     "instance": "XMREF",
+     "pin": "G"
+    },
+    {
+     "instance": "XMT1",
+     "pin": "G"
+    },
+    {
+     "instance": "XMT4",
+     "pin": "G"
+    },
+    {
+     "instance": "XMT5",
+     "pin": "G"
+    },
+    {
+     "instance": "XMTAIL",
+     "pin": "G"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "vcn",
+   "pins": [
+    {
+     "instance": "XMD1",
+     "pin": "D"
+    },
+    {
+     "instance": "XMD1",
+     "pin": "G"
+    },
+    {
+     "instance": "XMNCN",
+     "pin": "G"
+    },
+    {
+     "instance": "XMNCP",
+     "pin": "G"
+    },
+    {
+     "instance": "XMPB2",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net1",
+   "pins": [
+    {
+     "instance": "XMD1",
+     "pin": "S"
+    },
+    {
+     "instance": "XR1",
+     "pin": "1"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "vbpc",
+   "pins": [
+    {
+     "instance": "XMDP1",
+     "pin": "D"
+    },
+    {
+     "instance": "XMDP1",
+     "pin": "G"
+    },
+    {
+     "instance": "XMPCN",
+     "pin": "G"
+    },
+    {
+     "instance": "XMPCP",
+     "pin": "G"
+    },
+    {
+     "instance": "XMT4",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net4",
+   "pins": [
+    {
+     "instance": "XMDP1",
+     "pin": "S"
+    },
+    {
+     "instance": "XRB2",
+     "pin": "2"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net3",
+   "pins": [
+    {
+     "instance": "XMINN",
+     "pin": "D"
+    },
+    {
+     "instance": "XMNCN",
+     "pin": "S"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "vinn",
+   "pins": [
+    {
+     "instance": "XMINN",
+     "pin": "G"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net5",
+   "pins": [
+    {
+     "instance": "XMINN",
+     "pin": "S"
+    },
+    {
+     "instance": "XMINP",
+     "pin": "S"
+    },
+    {
+     "instance": "XMTAIL",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net7",
+   "pins": [
+    {
+     "instance": "XMINP",
+     "pin": "D"
+    },
+    {
+     "instance": "XMNCP",
+     "pin": "S"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "vinp",
+   "pins": [
+    {
+     "instance": "XMINP",
+     "pin": "G"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net11",
+   "pins": [
+    {
+     "instance": "XMPB2",
+     "pin": "G"
+    },
+    {
+     "instance": "XMPM",
+     "pin": "D"
+    },
+    {
+     "instance": "XMPM",
+     "pin": "G"
+    },
+    {
+     "instance": "XMT5",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net6",
+   "pins": [
+    {
+     "instance": "XMPCN",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPTN",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net10",
+   "pins": [
+    {
+     "instance": "XMPCP",
+     "pin": "S"
+    },
+    {
+     "instance": "XMPTP",
+     "pin": "D"
+    }
+   ],
+   "kind": "signal"
+  },
+  {
+   "name": "net2",
+   "pins": [
+    {
+     "instance": "XMR1",
+     "pin": "S"
+    },
+    {
+     "instance": "XMT1",
+     "pin": "D"
+    },
+    {
+     "instance": "XR1",
+     "pin": "2"
+    }
+   ],
+   "kind": "signal"
+  }
+ ],
+ "constraints": {
+  "symmetry_pairs": [
+   {
+    "a": "XCCN",
+    "b": "XCCP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XCSN",
+    "b": "XCSP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMCML",
+    "b": "XMCMLO",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMCMR",
+    "b": "XMCMS",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMCMT",
+    "b": "XMT4",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMINN",
+    "b": "XMINP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMNCN",
+    "b": "XMNCP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMPCN",
+    "b": "XMPCP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XMPTN",
+    "b": "XMPTP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XRSN",
+    "b": "XRSP",
+    "axis": "vertical"
+   },
+   {
+    "a": "XRZN",
+    "b": "XRZP",
+    "axis": "vertical"
+   }
+  ],
+  "matching_groups": [],
+  "aspect_ratio": null,
+  "aspect_tolerance": 0.1,
+  "alignment": [],
+  "ordering": [],
+  "fixed": [],
+  "boundary": null,
+  "symmetric_nets": [],
+  "self_symmetric_nets": [],
+  "net_constraints": []
+ }
+}

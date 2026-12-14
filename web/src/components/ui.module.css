@@ -1,0 +1,165 @@
+/* Shared building blocks; every page composes these. Tokens: styles/tokens.css. */
+
+/* ---- badges ---- */
+.chip, .badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; height: 20px; border-radius: var(--r-pill);
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+  background: var(--surface-3); color: var(--text-dim);
+}
+.queued, .idle, .neutral { background: var(--surface-3); color: var(--text-dim); }
+.running, .info { background: var(--info-bg); color: var(--info); }
+.succeeded, .ok, .done { background: var(--ok-bg); color: var(--ok); }
+.failed, .bad, .err { background: var(--err-bg); color: var(--err); }
+.cancelled, .warn, .stale { background: var(--warn-bg); color: var(--warn); }
+
+/* ---- progress ---- */
+.bar { height: 6px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; }
+.barFill { height: 100%; background: var(--accent); transition: width 0.2s; }
+
+/* ---- notices ---- */
+.notice { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
+  font-size: var(--fs-md); border: 1px solid transparent; overflow-wrap: anywhere; }
+.notice > svg { flex: none; margin-top: 2px; }
+.notice.info { background: var(--info-bg); color: var(--text); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+.notice.warn { background: var(--warn-bg); color: var(--warn); }
+.notice.err { background: var(--err-bg); color: var(--err); }
+.notice.ok { background: var(--ok-bg); color: var(--ok); }
+.error { background: var(--err-bg); color: var(--err); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-md); }
+
+/* ---- text helpers ---- */
+.muted { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.small { font-size: var(--fs-sm); }
+.mono { font-family: var(--mono); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+/* A job id is one token: it keeps its width instead of breaking into 2-character lines in a narrow table. */
+.jobId { white-space: nowrap; overflow-wrap: normal; }
+.toolbar { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+
+/* ---- page header ---- */
+.pageHead { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.pageTitleRow { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; min-width: 0; }
+.pageTitle { font-size: var(--fs-xl); font-weight: 650; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; overflow-wrap: anywhere; }
+.pageNum { display: inline-flex; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
+  font-size: var(--fs-sm); font-weight: 700; align-items: center; justify-content: center; }
+.pageMeta { color: var(--text-dim); font-size: var(--fs-md); display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+.pageActions { margin-left: auto; display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* ---- tabs (action tabs, view switches) ---- */
+/* Tab rows wrap onto more rows when the pane is narrow; they never scroll or clip (same rule for the dock strips in Workspace.module.css). */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 2px; min-width: 0; border-bottom: 1px solid var(--border); }
+.tab { flex: none; padding: 6px var(--sp-3); text-decoration: none; color: var(--text-dim); border-bottom: 2px solid transparent; margin-bottom: -1px;
+  white-space: nowrap; font-size: var(--fs-md); }
+.tab:hover { color: var(--text); }
+.tabOn { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* segmented control (small view switches inside sections) */
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-md); overflow: hidden; }
+.seg > button { border: 0; border-radius: 0; min-height: 26px; font-size: var(--fs-sm); background: var(--surface); }
+.seg > button + button { border-left: 1px solid var(--border-strong); }
+.seg > button[aria-selected="true"], .seg > button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
+/* ---- section: the one card used for every block of every page ---- */
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); margin-bottom: var(--sp-4);
+  box-shadow: var(--shadow-1); min-width: 0; container-type: inline-size; }
+.sectionHead { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border);
+  min-height: 40px; flex-wrap: wrap; }
+.sectionTitle { font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.sectionAside { margin-left: auto; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-dim); min-width: 0; }
+.sectionBody { padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); min-width: 0; }
+
+/* sub-heading inside a section body */
+.subhead { font-size: var(--fs-md); font-weight: 650; color: var(--text); margin: var(--sp-1) 0 0; display: flex; align-items: center; gap: var(--sp-2); }
+.subhead .muted { font-weight: 400; }
+
+/* ---- key/value list (inputs, job meta, backend details) ---- */
+.props { display: grid; grid-template-columns: var(--field-label-w) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: 0; font-size: var(--fs-md); }
+.propRow { display: contents; }
+.props dt { color: var(--text-dim); }
+.props dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- form field: label | control + help, same everywhere (property-panel style: compact rows, a label column
+   that takes a share of the width and never squeezes the control, one-line help with a "more" toggle) ---- */
+.fields { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.field { display: grid; grid-template-columns: clamp(88px, 32%, var(--field-label-w)) minmax(0, 1fr); gap: 2px var(--sp-3); align-items: start; min-width: 0; }
+.fieldLabel { font-size: var(--fs-md); font-weight: 500; padding-top: 7px; overflow-wrap: anywhere; color: var(--text); line-height: 1.25; }
+.fieldLabel .req { color: var(--err); margin-left: 2px; }
+.fieldLabel .opt { color: var(--text-faint); font-weight: 400; font-size: var(--fs-xs); margin-left: 4px; }
+.fieldControl { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fieldControl > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.fieldControl > select { width: 100%; max-width: var(--field-max-w); }
+.fieldControl > textarea { max-width: 100%; }
+.fieldInline { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-height: var(--control-h); }
+.fieldInline > select { flex: 1 1 200px; max-width: var(--field-max-w); width: auto; }
+/* a boolean row: the box right next to its label, spanning both columns */
+.fieldCheck { grid-template-columns: minmax(0, 1fr); }
+.check { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--control-h); font-size: var(--fs-md); font-weight: 500; cursor: pointer; max-width: 100%; }
+.check input { margin: 0; flex: none; accent-color: var(--accent); width: 15px; height: 15px; }
+.check > span { overflow-wrap: anywhere; }
+.help { color: var(--text-dim); font-size: var(--fs-sm); overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-2); min-width: 0; line-height: 1.4; }
+.helpText { min-width: 0; }
+.helpClamp { flex: 1 1 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.helpMore { border: 0; background: none; padding: 0; min-height: 0; font-size: var(--fs-xs); color: var(--accent); text-decoration: underline; cursor: pointer; flex: none; }
+.help .def { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--r-pill); background: var(--surface-3);
+  color: var(--text-dim); font-family: var(--mono); font-size: var(--fs-xs); white-space: nowrap; }
+.fieldErr { color: var(--err); font-size: var(--fs-sm); }
+
+/* ---- form group: a titled subsection (Backend, Generator, Parameters), the same spacing from rail to rail ---- */
+.group { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.group + .group { margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+.groupTitle { margin: 0; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+.groupAside { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); color: var(--text-faint); min-width: 0; overflow-wrap: anywhere; }
+.groupBody { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+
+/* ---- disclosure (Advanced, groups, raw JSON) ---- */
+.disclosure { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); min-width: 0; }
+.disclosure > summary { display: flex; align-items: center; gap: var(--sp-2); padding: 5px var(--sp-3); font-size: var(--fs-md); font-weight: 600;
+  list-style: none; user-select: none; }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--text-dim); border-bottom: 1.5px solid var(--text-dim);
+  transform: rotate(-45deg); transition: transform 0.12s; flex: none; margin-right: 2px; }
+.disclosure[open] > summary::before { transform: rotate(45deg); }
+.disclosure > summary .muted { font-weight: 400; }
+.disclosure > summary:hover { background: var(--surface-2); }
+.disclosureBody { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+
+/* ---- tables: horizontal scroll stays inside ---- */
+.tableWrap { max-width: 100%; overflow-x: auto; }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: var(--fs-sm); }
+.clickRow { cursor: pointer; }
+.clickRow:hover td { background: var(--surface-2); }
+.selRow td { background: var(--accent-bg); }
+.pickCol { width: 1%; }
+.pickCol input { display: block; margin: 3px 0 0; accent-color: var(--accent); width: 15px; height: 15px; }
+.pickCol input:disabled { cursor: not-allowed; opacity: 0.45; }
+/* Bar above a table while rows are ticked: the count and the actions on the selection. */
+.selBar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3);
+  background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--r-md); font-size: var(--fs-md); }
+.selBar > span:first-child { margin-right: auto; }
+
+/* ---- run bar ---- */
+.runBar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.runHint { margin-left: auto; font-size: var(--fs-sm); color: var(--text-dim); min-width: 0; overflow-wrap: anywhere; }
+
+.empty { color: var(--text-dim); font-size: var(--fs-md); padding: var(--sp-1) 0; }
+
+/* Narrow section (a narrow pane, not only a narrow window): labels stack above their values instead of pushing them out. */
+@container (max-width: 420px) {
+  .field, .props { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .props dt { margin-top: var(--sp-1); font-size: var(--fs-sm); }
+  .fieldLabel { padding-top: 0; }
+  .sectionHead, .sectionBody { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+}
+@media (max-width: 640px) {
+  .field, .props { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .props dt { margin-top: var(--sp-1); font-size: var(--fs-sm); }
+  .fieldLabel { padding-top: 0; }
+  .sectionHead, .sectionBody { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .runBar { padding: var(--sp-2) var(--sp-3); }
+  .runHint { margin-left: 0; flex-basis: 100%; }
+  .hideSm { display: none; }
+}
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.fillCol { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; }

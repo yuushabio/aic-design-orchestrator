@@ -1,0 +1,32 @@
+HEADER
+"PSFversion" "1.00"
+"simulator" "spectre"
+"analysis name" "ac1"
+"analysis type" "ac"
+"start" 1.
+"stop" 1000.
+TYPE
+"node" FLOAT COMPLEX PROP(
+"key" "node"
+"units" "V"
+)
+"sweep" FLOAT DOUBLE PROP(
+"key" "frequency"
+"units" "Hz"
+)
+SWEEP
+"freq" "sweep"
+TRACE
+"in" "node"
+"out" "node"
+VALUE
+"freq" 1.
+"in" (1. 0.)
+"out" (0.99998 -0.006283)
+"freq" 100.
+"in" (1. 0.)
+"out" (0.5 -0.5)
+"freq" 1000.
+"in" (1. 0.)
+"out" (0.0099 -0.0995)
+END

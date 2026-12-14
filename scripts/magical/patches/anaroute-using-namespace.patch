@@ -1,0 +1,95 @@
+diff --git a/src/dr/drAstar.cpp b/src/dr/drAstar.cpp
+index a1b8c1d..b9f7a01 100644
+--- a/src/dr/drAstar.cpp
++++ b/src/dr/drAstar.cpp
+@@ -5,7 +5,6 @@
+  * @date   10/25/2019
+  *
+  **/
+-using namespace std;
+ #include "drAstar.hpp"
+ #include "drViaSelector.hpp"
+ #include "src/ds/pqueue.hpp"
+@@ -14,6 +13,7 @@ using namespace std;
+ #include <lemon/maps.h>
+ #include <lemon/kruskal.h>
+ #include <lemon/list_graph.h>
++using namespace std;
+ 
+ PROJECT_NAMESPACE_START
+ 
+diff --git a/src/dr/drRoutable.cpp b/src/dr/drRoutable.cpp
+index be64278..99608fb 100644
+--- a/src/dr/drRoutable.cpp
++++ b/src/dr/drRoutable.cpp
+@@ -7,9 +7,9 @@
+  **/
+ 
+ #include "drRoutable.hpp"
+-
+ using namespace std;
+ 
++
+ PROJECT_NAMESPACE_START
+ 
+ void DrRoutable::constructRoutables() {
+diff --git a/src/dr/drSymmetry.cpp b/src/dr/drSymmetry.cpp
+index 5988f56..b422497 100644
+--- a/src/dr/drSymmetry.cpp
++++ b/src/dr/drSymmetry.cpp
+@@ -8,9 +8,9 @@
+ 
+ #include "drSymmetry.hpp"
+ #include "src/graph/matching.hpp"
+-
+ using namespace std;
+ 
++
+ PROJECT_NAMESPACE_START
+ 
+ void DrSymmetry::solve(const bool bUseSymFile) {
+diff --git a/src/drc/drcMgr.cpp b/src/drc/drcMgr.cpp
+index d1074ed..d0fa865 100644
+--- a/src/drc/drcMgr.cpp
++++ b/src/drc/drcMgr.cpp
+@@ -8,9 +8,9 @@
+ 
+ #include "drcMgr.hpp"
+ #include "src/geo/box2polygon.hpp"
+-
+ using namespace std;
+ 
++
+ PROJECT_NAMESPACE_START
+ 
+ /////////////////////////////////////////
+diff --git a/src/main/main.cpp b/src/main/main.cpp
+index 988a925..84d886a 100644
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -8,9 +8,9 @@
+ 
+ #include "anaroute.hpp"
+ #include "src/geo/box2polygon.hpp"
+-
+ using namespace std;
+ 
++
+ int main(int argc, char** argv) {
+   PROJECT_NAMESPACE::Anaroute(argc, argv);
+   return 0;
+diff --git a/src/writer/wrLayout.cpp b/src/writer/wrLayout.cpp
+index fd726bc..99f61d4 100644
+--- a/src/writer/wrLayout.cpp
++++ b/src/writer/wrLayout.cpp
+@@ -5,9 +5,9 @@
+  * @date   11/21/2019
+  *
+  **/
+-using namespace std;
+ #include "wrLayout.hpp"
+ #include "wrGds.hpp"
++using namespace std;
+ 
+ PROJECT_NAMESPACE_START
+ 

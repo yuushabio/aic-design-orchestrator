@@ -1,0 +1,20 @@
+--- core.cpp.orig	2026-11-08 00:20:54.664465302 +0100
++++ src/pybag/core.cpp	2026-11-08 00:20:54.670391125 +0100
+@@ -52,7 +52,7 @@
+ #include <pybag/layout.h>
+ #include <pybag/logging.h>
+ #include <pybag/name.h>
+-#include <pybag/oa.h>
++#include <pybag/schematic.h>
+ #include <pybag/rtree.h>
+ #include <pybag/tech.h>
+ #include <pybag/transform.h>
+@@ -75,7 +75,7 @@
+     // make sure tech/routing grid are defined before binding gds
+     bind_gds(m);
+     // make sure routing grid and tr_colors are defined before binding OA
+-    bind_oa(m);
++    bind_schematic(m);  // OpenAccess-free build: no PyOADatabase
+     bind_rtree(m);
+     bind_logging(m);
+     bind_name(m);

@@ -1,0 +1,42 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a913d0f..9f9a78c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -52,7 +52,7 @@ ELSE()
+ ENDIF()
+ set(CMAKE_CXX_FLAGS "-std=c++14 -Wall -fopenmp")
+ set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -fno-inline ")
+-set(CMAKE_CXX_FLAGS_RELEASE "-Ofast -frename-registers -fprofile-use -fprofile-correction") 
++set(CMAKE_CXX_FLAGS_RELEASE "-O2 -fno-strict-aliasing")
+ set(CMAKE_CXX_FLAGS_PROFILE "-Ofast -pg -Winline")
+ set(CMAKE_EXE_LINKER_FLAGS "-pthread")
+ 
+@@ -80,7 +80,7 @@ file(GLOB PY_API_SOURCES src/api/*.cpp ${SOURCES})
+ add_executable(${PROJECT_NAME} ${SOURCES} ${EXE_SOURCES})
+ 
+ # Add modules to pybind
+-pybind11_add_module(${PROJECT_NAME}Py ${PY_API_SOURCES})
++pybind11_add_module(${PROJECT_NAME}Py NO_EXTRAS ${PY_API_SOURCES})
+ install (TARGETS ${PROJECT_NAME} DESTINATION ${CMAKE_INSTALL_PREFIX_DIR}/bin)
+ 
+ #add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
+diff --git a/src/sym_detect/SymDetect.cpp b/src/sym_detect/SymDetect.cpp
+index d90bece..8a6c5b4 100644
+--- a/src/sym_detect/SymDetect.cpp
++++ b/src/sym_detect/SymDetect.cpp
+@@ -398,8 +398,14 @@ void SymDetect::selfSymSrch(std::vector<MosPair> & dfsVstPair, MosPair & diffPai
+ 
+ void SymDetect::addSelfSym(std::vector<MosPair> & dfsVstPair) const
+ {
+-    for (MosPair & pair : dfsVstPair)
++    // index loop over the original pairs: selfSymSrch appends to dfsVstPair (a range-for here
++    // iterated over invalidated iterators, which crashes with modern compilers)
++    const std::size_t numOrig = dfsVstPair.size();
++    for (std::size_t i = 0; i < numOrig; ++i)
++    {
++        MosPair pair = dfsVstPair[i];
+         selfSymSrch(dfsVstPair, pair);
++    }
+ }
+ 
+ void SymDetect::flattenSymGroup(std::vector<std::vector<MosPair>> & symGroup, std::vector<MosPair> & flatPair) const

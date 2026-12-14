@@ -1,0 +1,53 @@
+MAGICAL device generator, ported to IHP SG13G2 (aicdo fork)
+=============================================================
+
+Source
+------
+This directory is derived from the device generator of MAGICAL
+(https://github.com/magical-eda/MAGICAL, local checkout ~/Workspace/tools/magical/src, branch
+`docker`, commit e40e4f311dc4939da92b7713b96697076ceae970), directory
+`device_generation/device_generation/`: `Mosfet.py`, `basic.py`, `Pin.py`, `glovar.py`.
+MAGICAL is BSD-3-Clause, Copyright (c) 2020 The University of Texas at Austin; the licence is kept
+unchanged in `LICENSE`. `Resistor.py` and `Capacitor.py` were NOT copied: `resistor.py` follows the structure of
+`Resistor.py` (a vertical bar with a contact area and a terminal at each end, pins `1` / `2`)
+and is written for the IHP poly resistors; `capacitor.py` is new (MAGICAL's `Capacitor.py` is a
+MOM finger capacitor, the IHP cmim is a MIM structure).
+
+Design-rule values and GDS layer numbers come from the IHP-Open-PDK (Apache-2.0,
+https://github.com/IHP-GmbH/IHP-Open-PDK), ihp-sg13g2: SG13G2_os_layout_rules.pdf Rev 0.4,
+libs.tech/klayout/tech/sg13g2.map, libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json
+and `ihp-sg13g2.drc` (the deck the result is checked with). Every value in `rules.py` names its
+rule.
+
+What was kept (the MAGICAL construction)
+----------------------------------------
+Source/drain Metal1 strips with a Cont column on a lattice of one M1 width plus one M1 space (the
+gate pitch is a multiple of it), the gate poly bar with one Cont and the horizontal Metal1 gate
+bar, the source bar above and the drain bar below the strips, a guard ring whose Metal1 is the
+bulk pin, and `Pin` (a named list of layer shapes). These Metal1 shapes are the pins that
+IdeaPlaceEx and Anaroute see.
+
+What was changed
+----------------
+1. `glovar.py` (TSMC40-like mock PDK) replaced by `rules.py` (IHP SG13G2).
+2. `gdspy` removed: cells are integer-nm rectangles (`geom.py`) written by a small GDSII writer,
+   so the generator runs in aicdo's interpreter and needs no MAGICAL venv.
+3. No VTH / OD_25 / NT_N / LVSDMY layers, no `attr` variants, no dummy poly or dummy source
+   strip, no `bulkCon` shortcuts; IHP has no drawn n+ implant (nSD = not pSD).
+4. Contacts as wide as the strip (IHP Cnt.a = M1.a = 0.16 um); the finger width is the drawn
+   width, not snapped to the lattice; widths below 0.30 um (one Cont with Cnt.c) or gates below
+   0.13 um are refused.
+5. Bars are 0.26 um high and different-net Metal1 is kept 0.25 um apart, so that Anaroute's via
+   pad (0.29 um on a 0.16 um pin, 100 nm routing grid) has a landing site.
+6. The substrate ring (NMOS, `sub_GR` in MAGICAL, off by default there) is always drawn: the IHP
+   LVS needs the bulk tie. The ring is closed in Metal1 (MAGICAL: top and right only).
+7. `interface.py` (new): a `DeviceGenerator` per PDK, found by PDK name.
+8. `resistor.py`: IHP `rsil` / `rppd` / `rhigh` (PolyRes body, SalBlock / pSD / nSD / EXTBlock /
+   RES markers, Metal1 terminal bars 0.26 um high), geometry checked against the IHP PCells
+   (Apache-2.0, `sg13g2_pycell_lib/ihp/rsil_code.py`, `rppd_code.py`, `rhigh_code.py`) and the
+   layout rules; one-meander variant (`b = 1`).
+9. `capacitor.py` (new): MIM capacitor after the IHP `cmim` PCell (Apache-2.0) with a Metal5 pad as
+   the top-plate terminal for the router.
+10. `mosfet.py`: `hv=True` for `sg13_hv_nmos` / `sg13_hv_pmos` (ThickGateOx, Gat.a3 / Gat.a4,
+    pSD.i1 / pSD.j1, ring clearance to the thick oxide); `device.py` (new): the common block frame
+    and abstract of the three generators; `build.py`: the model table and the netlist reader.

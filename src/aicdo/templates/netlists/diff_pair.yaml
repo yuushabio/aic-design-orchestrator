@@ -1,0 +1,23 @@
+id: diff_pair
+name: Differential pair
+category: amplifier
+description: >-
+  NMOS source-coupled pair with diode-connected PMOS loads and a tail current source: a
+  differential gain stage with fully differential outputs. Bias vb comes from outside.
+top: diff_pair
+ports:
+  - {name: inp, role: input}
+  - {name: inn, role: input}
+  - {name: outp, role: output}
+  - {name: outn, role: output}
+  - {name: vb, role: bias}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: amp_open
+testbench_roles: {inp: input+, inn: input-, outp: output, outn: output-, vb: bias_v, VDD: supply, VSS: ground}
+testbench_bias: {vb: "0.6"}
+testbench_params: {input: differential, output: differential}
+testbench_note: >-
+  Differential input and differential output: the gain is v(outp)-v(outn) per volt of differential
+  input, and the output common mode is reported.

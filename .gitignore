@@ -1,0 +1,15 @@
+.venv/
+.aicdo/
+.icorch/
+__pycache__/
+dist/
+node_modules/
+web/dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+web/.npm-cache/
+src/aicdo/api/static/
+.claude/
+LOG/

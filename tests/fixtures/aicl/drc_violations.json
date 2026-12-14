@@ -1,0 +1,82 @@
+{
+ "ok": true,
+ "lines": [
+  {
+   "kind": "in",
+   "text": "drc"
+  },
+  {
+   "kind": "warn",
+   "text": "DRC: 3 violation(s) (klayout, 6.1 s)"
+  },
+  {
+   "kind": "plain",
+   "text": "rule  count"
+  },
+  {
+   "kind": "plain",
+   "text": "M1.b  2"
+  },
+  {
+   "kind": "plain",
+   "text": "Cnt.a  1"
+  }
+ ],
+ "files": [],
+ "results": [
+  {
+   "command": "drc",
+   "check": "drc",
+   "on": "runner",
+   "cell": "aicdo_t_ota5",
+   "status": "completed",
+   "passed": false,
+   "clean": false,
+   "total_violations": 3,
+   "counts_by_rule": {
+    "M1.b": 2,
+    "Cnt.a": 1
+   },
+   "backend": "klayout",
+   "runtime_s": 6.1,
+   "message": "",
+   "dbu_um": 0.001,
+   "markers": [
+    {
+     "rule": "M1.b",
+     "description": "min M1 space",
+     "cell": "aicdo_t_ota5",
+     "boxes": [
+      [
+       1000,
+       2000,
+       1180,
+       2400
+      ],
+      [
+       5000,
+       5000,
+       5200,
+       5100
+      ]
+     ]
+    },
+    {
+     "rule": "Cnt.a",
+     "description": "min contact width",
+     "cell": "aicdo_t_ota5",
+     "boxes": [
+      [
+       300,
+       300,
+       460,
+       460
+      ]
+     ]
+    }
+   ],
+   "markers_truncated": false
+  }
+ ],
+ "output": "\u203a drc\nDRC clean (klayout, 5.5 s)"
+}

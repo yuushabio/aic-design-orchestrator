@@ -1,0 +1,27 @@
+.panel { display: grid; gap: 10px; }
+.note { font-size: var(--fs-sm); }
+.table { width: 100%; font-size: var(--fs-sm); }
+.table th, .table td { text-align: left; padding: 3px 10px 3px 0; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.tableWrap { max-width: 100%; overflow-x: auto; }
+.actions { display: flex; gap: 6px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.editor { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.editor label { display: grid; gap: 2px; font-size: var(--fs-sm); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.inline { display: inline-flex !important; grid-auto-flow: column; align-items: center; gap: 6px !important; }
+.ports { display: grid; gap: 4px; }
+.portRow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.portRow input { flex: 1; min-width: 110px; }
+.scan { font-size: var(--fs-sm); }
+.ok { color: var(--ok); }
+.bad { color: var(--warn); }
+.dirty { color: var(--warn); font-size: var(--fs-sm); }
+@media (max-width: 600px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tr { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .table td { border: 0; padding: 1px 0; }
+  .table td[data-label]::before { content: attr(data-label) ": "; color: var(--text-dim); }
+  .scan .table tr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scan .table td { width: auto; }
+}

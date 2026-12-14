@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>clean</description>
+ <categories>
+  <category><name>M1.a</name><description>x</description><categories/></category>
+ </categories>
+ <items>
+ </items>
+</report-database>

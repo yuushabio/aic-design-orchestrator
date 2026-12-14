@@ -1,0 +1,23 @@
+{
+ "top": "ota5",
+ "metrics": {
+  "wire_length_um": 30.6,
+  "sym_wire_length_um": 15.2,
+  "via_count": 0,
+  "wire_area_um2": 8.93,
+  "avg_degree_symmetry": 0.45,
+  "circuits": 1,
+  "route_seconds": 0.011339426040649414
+ },
+ "per_circuit": [
+  {
+   "circuit": "ota5",
+   "wire_length_um": 30.6,
+   "sym_wire_length_um": 15.2,
+   "via_count": 0,
+   "wire_area_um2": 8.93,
+   "total_degree_symmetry": 0.49673202614379086,
+   "avg_degree_symmetry": 0.45
+  }
+ ]
+}

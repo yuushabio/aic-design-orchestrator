@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>fixture</description>
+ <top-cell>TOP</top-cell>
+ <categories>
+  <category><name>M1.a</name><description>x</description><categories/></category>
+  <category><name>M1.b</name><description>y</description><categories/></category>
+ </categories>
+ <cells><cell><name>TOP</name></cell></cells>
+ <items>
+  <item><category>M1.a</category><cell>TOP</cell><visited>false</visited><multiplicity>1</multiplicity><values><value>edge-pair: (0,0;0,1)/(1,0;1,1)</value></values></item>
+  <item><category>M1.a</category><cell>TOP</cell><visited>false</visited><multiplicity>1</multiplicity><values><value>edge-pair: (5,0;5,1)/(6,0;6,1)</value></values></item>
+  <item><category>'M1.b'</category><cell>TOP</cell><visited>false</visited><multiplicity>1</multiplicity><values><value>polygon: (0,0;0,1;1,1)</value></values></item>
+ </items>
+</report-database>

@@ -1,0 +1,434 @@
+# BAG3 technology parameters for the IHP SG13G2 open PDK (AICDO).
+# Written for aicdo; the numbers come from the IHP Open PDK (ihp-sg13g2): sg13g2_tech.lef,
+# the KLayout DRC rule values in sg13g2_tech_default.json and the DRC deck descriptions.
+# All lengths are in resolution units (1 unit = 5 nm = 0.005 um).
+tech_lib: 'ihp_sg13g2'
+# layout unit, in meters.
+layout_unit: 1.0e-6
+# layout resolution, in layout units (IHP manufacturing grid 5 nm).
+resolution: 0.005
+# GDS export layout resolution
+gds_resolution: 0.001
+# IHP SG13G2 metals are single patterned
+use_track_coloring: False
+default_purpose: drawing
+pin_purpose: pin
+make_pin_obj: True
+
+# implant per MOS type. IHP has no explicit n+ implant for LV logic devices: N+ is every Activ
+# that is not covered by pSD, so nch/ntap draw nothing and nSD is never drawn (an nSD shape
+# makes the KLayout LVS decks exclude the device).
+imp_layers:
+  nch: !!python/tuple ['', '']
+  pch: !!python/tuple ['pSD', 'drawing']
+  ptap: !!python/tuple ['pSD', 'drawing']
+  ntap: !!python/tuple ['', '']
+
+mos_lay_table:
+  # gate poly
+  PO: !!python/tuple ['GatPoly', 'drawing']
+  # active (the same layer for devices and taps)
+  OD:
+    active: !!python/tuple ['Activ', 'drawing']
+    sub: !!python/tuple ['Activ', 'drawing']
+  # connection metal (IHP has no local interconnect: Cont goes straight to Metal1)
+  MP: !!python/tuple ['Metal1', 'drawing']
+  MD: !!python/tuple ['Metal1', 'drawing']
+
+res_metal_layer_table: {}
+metal_exclude_table: {}
+exclude_is_blockage: true
+
+# routing layer id -> layer/purpose. Layer 0 (Metal1) is the vertical MOS connection layer.
+lay_purp_list: &lp_list
+  0: [!!python/tuple ['Metal1', 'drawing']]
+  1: [!!python/tuple ['Metal2', 'drawing']]
+  2: [!!python/tuple ['Metal3', 'drawing']]
+  3: [!!python/tuple ['Metal4', 'drawing']]
+  4: [!!python/tuple ['Metal5', 'drawing']]
+  5: [!!python/tuple ['TopMetal1', 'drawing']]
+  6: [!!python/tuple ['TopMetal2', 'drawing']]
+
+dum_lay_purp_list: *lp_list
+
+# allowed wire widths [horizontal wires, vertical wires]
+width_intervals:
+  0:
+    - [[32, 800]]
+    - [[32, .inf]]
+  1:
+    - [[40, .inf]]
+    - [[40, 800]]
+  2:
+    - [[40, 800]]
+    - [[40, .inf]]
+  3:
+    - [[40, .inf]]
+    - [[40, 800]]
+  4:
+    - [[40, 800]]
+    - [[40, .inf]]
+  5:
+    - [[328, .inf]]
+    - [[328, 2000]]
+  6:
+    - [[400, 2000]]
+    - [[400, .inf]]
+
+# via layers: [top layer, cut, bottom layer] (all listed in flipped_vias, so BAG swaps them to
+# [bottom, cut, top] on load)
+via_id:
+  [!!python/tuple ['Activ', 'drawing'], !!python/tuple ['Metal1', 'drawing']]: ACM1_C
+  [!!python/tuple ['GatPoly', 'drawing'], !!python/tuple ['Metal1', 'drawing']]: PYM1_C
+  [!!python/tuple ['Metal1', 'drawing'], !!python/tuple ['Metal2', 'drawing']]: M1M2_C
+  [!!python/tuple ['Metal2', 'drawing'], !!python/tuple ['Metal3', 'drawing']]: M2M3_C
+  [!!python/tuple ['Metal3', 'drawing'], !!python/tuple ['Metal4', 'drawing']]: M3M4_C
+  [!!python/tuple ['Metal4', 'drawing'], !!python/tuple ['Metal5', 'drawing']]: M4M5_C
+  [!!python/tuple ['Metal5', 'drawing'], !!python/tuple ['TopMetal1', 'drawing']]: M5TM1_C
+  [!!python/tuple ['TopMetal1', 'drawing'], !!python/tuple ['TopMetal2', 'drawing']]: TM1TM2_C
+
+idc_em_scale:
+  res:
+    temp: [100, .inf]
+    scale: [1.0, 0.5]
+  ['Metal1', 'drawing']: &x_em_scale
+    temp: [100, .inf]
+    scale: [1.0, 0.5]
+  ['Metal2', 'drawing']: *x_em_scale
+  ['Metal3', 'drawing']: *x_em_scale
+  ['Metal4', 'drawing']: *x_em_scale
+  ['Metal5', 'drawing']: *x_em_scale
+  ['TopMetal1', 'drawing']: *x_em_scale
+  ['TopMetal2', 'drawing']: *x_em_scale
+  default:
+    temp: [100, .inf]
+    scale: [1.0, 0.5]
+
+# via enclosure/spacing rules ([x, y] pairs; the two orientations list the endcap on either axis)
+flipped_vias: [ACM1_C, PYM1_C, M1M2_C, M2M3_C, M3M4_C, M4M5_C, M5TM1_C, TM1TM2_C]
+via_square_list: [square]
+via:
+  # Cont 0.16 sq, space 0.18 (Cnt.a/b); Activ and GatPoly enclose it by 0.07 (Cnt.c/d);
+  # Metal1 encloses it by 0 on two sides and 0.05 on the others (M1.c, M1.c1)
+  ACM1_C:
+    - name: square
+      dim: [32, 32]
+      sp: [36, 36]
+      bot_enc:
+        - [.inf, [[14, 14]]]
+      top_enc:
+        - [.inf, [[0, 10], [10, 0]]]
+  PYM1_C:
+    - name: square
+      dim: [32, 32]
+      sp: [36, 36]
+      bot_enc:
+        - [.inf, [[14, 14]]]
+      top_enc:
+        - [.inf, [[0, 10], [10, 0]]]
+  # Via1 0.19 sq, space 0.22 (V1.a/b); Metal1 encloses by 0.01 / endcap 0.05 (V1.c, V1.c1);
+  # Metal2 by 0.005 / 0.05 (M2.c, M2.c1)
+  M1M2_C:
+    - name: square
+      dim: [38, 38]
+      sp: [44, 44]
+      bot_enc:
+        - [.inf, [[2, 10], [10, 2]]]
+      top_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+  M2M3_C:
+    - name: square
+      dim: [38, 38]
+      sp: [44, 44]
+      bot_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+      top_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+  M3M4_C:
+    - name: square
+      dim: [38, 38]
+      sp: [44, 44]
+      bot_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+      top_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+  M4M5_C:
+    - name: square
+      dim: [38, 38]
+      sp: [44, 44]
+      bot_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+      top_enc:
+        - [.inf, [[1, 10], [10, 1]]]
+  # TopVia1 0.42 sq, space 0.42; Metal5 encloses by 0.10, TopMetal1 by 0.25
+  M5TM1_C:
+    - name: square
+      dim: [84, 84]
+      sp: [84, 84]
+      bot_enc:
+        - [.inf, [[20, 20]]]
+      top_enc:
+        - [.inf, [[50, 50]]]
+  # TopVia2 0.9 sq, space 1.06; TopMetal1/2 enclose by 0.5
+  TM1TM2_C:
+    - name: square
+      dim: [180, 180]
+      sp: [212, 212]
+      bot_enc:
+        - [.inf, [[100, 100]]]
+      top_enc:
+        - [.inf, [[100, 100]]]
+
+# minimum wire spacing (orthogonal to the wire): Metal1 0.18, Metal2-5 0.21, TopMetal1 1.64, TopMetal2 2.0
+sp_min:
+  [Metal1, drawing]:
+    - [.inf, 36]
+  [Metal2, drawing]: &sp_min_m
+    - [.inf, 42]
+  [Metal3, drawing]: *sp_min_m
+  [Metal4, drawing]: *sp_min_m
+  [Metal5, drawing]: *sp_min_m
+  [TopMetal1, drawing]:
+    - [.inf, 328]
+  [TopMetal2, drawing]:
+    - [.inf, 400]
+
+# minimum line-end spacing: same as the wire spacing
+sp_le_min:
+  [Metal1, drawing]:
+    - [.inf, 36]
+  [Metal2, drawing]: &sp_le_m
+    - [.inf, 42]
+  [Metal3, drawing]: *sp_le_m
+  [Metal4, drawing]: *sp_le_m
+  [Metal5, drawing]: *sp_le_m
+  [TopMetal1, drawing]:
+    - [.inf, 328]
+  [TopMetal2, drawing]:
+    - [.inf, 400]
+
+# minimum area: [max width, area (units^2), 0]. M1 0.09 um2, M2-5 0.144 um2.
+len_min:
+  [Metal1, drawing]:
+    w_al_list:
+      - [.inf, 3600, 0]
+    md_al_list: []
+  [Metal2, drawing]: &len_min_m
+    w_al_list:
+      - [.inf, 5760, 0]
+    md_al_list: []
+  [Metal3, drawing]: *len_min_m
+  [Metal4, drawing]: *len_min_m
+  [Metal5, drawing]: *len_min_m
+  [TopMetal1, drawing]:
+    w_al_list:
+      - [.inf, 107584, 0]
+    md_al_list: []
+  [TopMetal2, drawing]:
+    w_al_list:
+      - [.inf, 160000, 0]
+    md_al_list: []
+
+margins:
+  well: [40, 40]
+
+# transistor DRC rules (LV NMOS/PMOS, 1.2 V, Lg = 0.13 um).
+mos:
+  # MOSBase vertical connection layer: Metal1
+  conn_layer: 0
+  # min/max transistor width. Min is set by one Cont: 0.16 + 2 * 0.07 (Cnt.c) = 0.30 um
+  mos_w_range: [60, 1400]
+  mos_w_resolution: 1
+  sub_w_default: 60
+  # source/drain pitch (contacted poly pitch): Lg 0.13 + 2 * 0.11 (Cnt.f) + Cont 0.16 = 0.51 um.
+  # Only lch = 26 (0.13 um) is supported: the Metal1/Metal3 track pitch is this fixed value.
+  sd_pitch_constants:
+    lch: [26, .inf]
+    val: [[102, 0]]
+  # drain/source connection info (Metal1 = conn layer 0)
+  d_wire_info:
+    bot_layer: 0
+    # wire_w, is_horiz, v_w, v_h, v_sp, v_bot_enc (Activ enclosure of Cont), v_top_enc (Metal1 endcap)
+    info_list:
+      - [44, False, 32, 32, 36, 14, 10]
+  # gate connection info (GatPoly enclosure of Cont 0.07)
+  g_wire_info:
+    bot_layer: 0
+    info_list:
+      - [44, False, 32, 32, 36, 14, 10]
+  edge_margin: 102
+  end_margin: 84
+  # Act.b Activ space 0.21
+  od_spx: 42
+  od_spy: 42
+  od_spy_gr: 4000
+  od_spy_max: 4000
+  # distance from the outer gate edge to the Activ end: Activ extends sd_pitch / 2 beyond the
+  # outer Cont column (Act.c 0.23 and Cont enclosure 0.07 are both satisfied)
+  od_po_extx: 89
+  od_tap_extx: 14
+
+  # Metal2 pitch (layer 1)
+  blk_h_pitch: 84
+
+  # Gat.b GatPoly space 0.18
+  po_spy: 36
+  po_h_min: 60
+  # Gat.c GatPoly endcap over Activ 0.18
+  po_od_exty: 36
+  # gate contact pad height: Cont 0.16 + 2 * 0.07 (Cnt.d) + room to keep Metal1 inside the row
+  po_h_gate: 76
+  # Cnt.e: Cont on GatPoly space to Activ 0.14
+  po_cnt_od_sp: 28
+  # Gat.d: GatPoly space to Activ 0.07
+  po_od_sp: 14
+
+  # pSD: enclosure of Activ in y. pSD.i: 0.30 around PFET gates; 0.18 (pSD.c) around taps.
+  pimp_gate_ency: 60
+  pimp_tap_ency: 36
+  imp_od_encx: 36
+  # pSD.d: pSD space to N+ Activ in PWell 0.18, pSD.d1 0.03 in NWell
+  imp_diff_sp: 18
+  # pSD.b: pSD space 0.31 (smaller gaps get filled)
+  imp_same_sp: 62
+  # NW.c: NWell enclosure of P+ Activ 0.31, NW.d: NWell space to N+ Activ 0.31 (62);
+  # NW.e: NWell enclosure of N+ tie 0.24 and NW.f NWell space to P+ tie 0.24 (48)
+  nw_enc_pch: 62
+  nw_enc_ntap: 48
+  nw_sp_nch: 62
+  nw_sp_ptap: 48
+  # pSD.j: pSD space to NFET gate 0.30
+  imp_nfet_sp: 60
+  # extra NWell margin beyond the implant at the array edge
+  nwell_imp: 26
+
+  latchup:
+    max_distance_from_tap__far: 3000
+    max_distance_from_tap__near: 1200
+
+  grid_info: # [layer, width, space, num_sd]
+    - [0, 44, 58, 1]
+    - [2, 40, 62, 1]
+    - [4, 40, 164, 1]
+
+fill: {}
+
+res_metal: {}
+
+# resistors and MIM caps are not implemented in the aicdo IHP plugin
+res_lay_table: {}
+res: {}
+mim: {}
+
+layer:
+  NWell: 0
+  Activ: 1
+  GatPoly: 2
+  Cont: 3
+  nSD: 4
+  pSD: 5
+  Metal1: 6
+  Via1: 7
+  Metal2: 8
+  Via2: 9
+  Metal3: 10
+  Via3: 11
+  Metal4: 12
+  Via4: 13
+  Metal5: 14
+  TopVia1: 15
+  TopMetal1: 16
+  TopVia2: 17
+  TopMetal2: 18
+  Passiv: 19
+  ThickGateOx: 20
+  prBoundary: 21
+  Unrouted: 200
+  Row: 201
+  Group: 202
+  Cannotoccupy: 203
+  Canplace: 204
+  hardFence: 205
+  softFence: 206
+  y0: 207
+  y1: 208
+  y2: 209
+  y3: 210
+  y4: 211
+  y5: 212
+  y6: 213
+  y7: 214
+  y8: 215
+  y9: 216
+  designFlow: 217
+  stretch: 218
+  edgeLayer: 219
+  changedLayer: 220
+  unset: 221
+  unknown: 222
+  spike: 223
+  hiz: 224
+  resist: 225
+  drive: 226
+  supply: 227
+  wire: 228
+  pin: 229
+  text: 230
+  device: 231
+  border: 232
+  snap: 233
+  align: 234
+  instance: 236
+  annotate: 237
+  marker: 238
+  select: 239
+  substrate: 240
+  grid: 251
+  axis: 252
+  hilite: 253
+  background: 254
+purpose:
+  res: 16
+  cut: 15
+  fill: 4294967294
+  label: 237
+  annotate: 240
+  boundary: 250
+  pin: 251
+  net: 253
+  cell: 254
+  all: 255
+  drawing: 4294967295
+via_layers:
+  ACM1_C:
+    - [6, 4294967295]
+    - [3, 4294967295]
+    - [1, 4294967295]
+  PYM1_C:
+    - [6, 4294967295]
+    - [3, 4294967295]
+    - [2, 4294967295]
+  M1M2_C:
+    - [8, 4294967295]
+    - [7, 4294967295]
+    - [6, 4294967295]
+  M2M3_C:
+    - [10, 4294967295]
+    - [9, 4294967295]
+    - [8, 4294967295]
+  M3M4_C:
+    - [12, 4294967295]
+    - [11, 4294967295]
+    - [10, 4294967295]
+  M4M5_C:
+    - [14, 4294967295]
+    - [13, 4294967295]
+    - [12, 4294967295]
+  M5TM1_C:
+    - [16, 4294967295]
+    - [15, 4294967295]
+    - [14, 4294967295]
+  TM1TM2_C:
+    - [18, 4294967295]
+    - [17, 4294967295]
+    - [16, 4294967295]

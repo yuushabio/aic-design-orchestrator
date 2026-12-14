@@ -1,0 +1,17 @@
+HEADER
+"PSFversion" "1.00"
+"simulator" "spectre"
+"analysis name" "op1"
+"analysis type" "dc"
+TYPE
+"node" FLOAT DOUBLE PROP(
+"key" "node"
+"units" "V"
+)
+TRACE
+"in" "node"
+"out" "node"
+VALUE
+"in" 1.2
+"out" 0.6
+END

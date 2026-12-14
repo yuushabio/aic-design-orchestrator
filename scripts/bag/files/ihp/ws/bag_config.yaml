@@ -1,0 +1,65 @@
+# Minimal BAG3 config for aicdo: raw mode only (GDS + CDL), no Virtuoso, no simulator run.
+# Derived from sky130_bag3_pr/workspace_setup/bag_config.yaml.
+socket:
+  host: "localhost"
+  port_file: "BAG_server_port.txt"   # absent: BAG prints "Operating without Virtuoso" and carries on
+  log_file: "BAG_socket.log"
+  pipeline: 100
+
+database:
+  class: "aicdo_bag_db.NullDb"
+  default_lib_path: "${BAG_WORK_DIR}/gen_libs"
+  close_all_cellviews: False
+  schematic:
+    tech_lib: "ihp_sg13g2"
+    exclude_libraries: ["analogLib", "basic", "ihp_sg13g2", "veriloga_lib", "ahdllib"]
+    model_exclude_libraries: []
+    model_exclude_cells:
+      basic: ['noConn']
+    sympin: ["basic", "sympin", "symbolNN"]
+    ipin: ["basic", "ipin", "symbol"]
+    opin: ["basic", "opin", "symbol"]
+    iopin: ["basic", "iopin", "symbolr"]
+    simulators: ["auLvs", "auCdl", "spectre", "hspiceD"]
+  checker:
+    checker_cls: 'bag.verification.calibre.Calibre'
+    rcx_program: xrc
+    max_workers: 2
+    source_added_file: "${BAG_TECH_CONFIG_DIR}/calibre_setup/source.added"
+    root_dir:
+      drc: '${BAG_WORK_DIR}/calibre_run/drc'
+      lvs: '${BAG_WORK_DIR}/calibre_run/lvs'
+      rcx: '${BAG_WORK_DIR}/calibre_run/rcx'
+    template:
+      drc: '${BAG_TECH_CONFIG_DIR}/calibre_setup/drc.svrf'
+      lvs: '${BAG_TECH_CONFIG_DIR}/calibre_setup/lvs.svrf'
+      rcx: '${BAG_TECH_CONFIG_DIR}/calibre_setup/rcx.svrf'
+    env_vars: {drc: {}, lvs: {}, rcx: {}}
+    link_files: {drc: [], lvs: [], rcx: []}
+    params:
+      drc: {}
+      lvs: {}
+      rcx: {extract_type: rcc, netlist_type: SPF}
+
+simulation:
+  class: "bag.simulation.spectre.SpectreInterface"
+  max_workers: 2
+  update_timeout_ms: 120000
+  cancel_timeout_ms: 10000
+  show_log_viewer: False
+  env_file: "${BAG_TECH_CONFIG_DIR}/corners_setup.yaml"
+  kwargs:
+    command: spectre
+    env: !!null
+    run_64: True
+    format: psfbin
+    psfversion: '1.1'
+    options: ['++aps']
+  use_pysrr: False
+  compress: True
+  rtol: 1.0e-8
+  atol: 1.0e-22
+
+tech_config_path: "${BAG_TECH_CONFIG_DIR}/tech_config.yaml"
+lib_defs: "bag_libs.def"
+new_lib_path: "BagModules"

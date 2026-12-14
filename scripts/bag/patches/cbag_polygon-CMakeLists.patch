@@ -1,0 +1,8 @@
+--- poly-CMake.orig	2026-11-08 00:01:50.661127115 +0100
++++ cbag_polygon/CMakeLists.txt	2026-11-08 00:01:50.663364829 +0100
+@@ -51,4 +51,4 @@
+ target_include_directories(cbag_polygon INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+ 
+ # add tests binaries
+-add_subdirectory(tests EXCLUDE_FROM_ALL)
++# add_subdirectory(tests EXCLUDE_FROM_ALL)  # tests dir is not in the public repo

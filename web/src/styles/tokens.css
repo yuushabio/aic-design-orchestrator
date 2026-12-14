@@ -1,0 +1,137 @@
+/*
+ * Design tokens and base element styles: the one visual system of the app.
+ * Components use only these custom properties (no literal colors / sizes).
+ * Theme: light by default, dark from the OS, overridable with <html data-theme="light|dark">.
+ */
+:root {
+  /* surfaces and text */
+  --bg: #f4f5f8; --surface: #ffffff; --surface-2: #f0f2f6; --surface-3: #e5e8ef;
+  --border: #d8dce4; --border-strong: #b9c0cc;
+  --text: #1a2130; --text-dim: #586274; --text-faint: #7d8696;
+  --accent: #2456c9; --accent-hover: #1d47a8; --accent-fg: #ffffff; --accent-bg: #e3eafb;
+  /* status tones: fg + tinted bg */
+  --ok: #157347; --ok-bg: #dcf1e5;
+  --warn: #9a6200; --warn-bg: #fbefd3;
+  --err: #b8322a; --err-bg: #f9e1dd;
+  --info: #2456c9; --info-bg: #e3eafb;
+  /* chart / series colors */
+  --c1: #2a5bd7; --c2: #d9622b; --c3: #1a8f6b; --c4: #8a45c9; --c5: #b88a0a; --c6: #c2347a;
+  /* signal palette of the waveform plots (12 distinguishable hues) */
+  --s1: #2a5bd7; --s2: #d9622b; --s3: #1a8f6b; --s4: #8a45c9; --s5: #b88a0a; --s6: #c2347a;
+  --s7: #0e8aa6; --s8: #c23a3a; --s9: #6b8a14; --s10: #5b6b8a; --s11: #8c5a2b; --s12: #d1479a;
+  /* layout canvas (the layout viewer keeps a dark canvas in both themes) */
+  --canvas-bg: #0d1117; --canvas-fg: #9aa5b8;
+  /* rendered images (klayout snapshots, plots) keep a white backing in both themes */
+  --image-bg: #ffffff;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-pop: 0 8px 28px rgba(16, 24, 40, 0.22);
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* spacing scale (4 px base) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  /* type scale */
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-base: 14px; --fs-lg: 16px; --fs-xl: 19px;
+  --lh: 1.45;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* radii, controls */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 999px;
+  --control-h: 30px;
+  --field-label-w: 190px;
+  --field-max-w: 440px;
+  /* shell */
+  --sidebar-w: 236px;
+  --content-max: 1240px;
+
+  /* aliases kept for older component styles */
+  --radius: var(--r-md); --gap: var(--sp-3);
+  color-scheme: light;
+}
+
+/* dark: from the OS unless the user picked light, or picked explicitly */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141a; --surface: #181d26; --surface-2: #1f2531; --surface-3: #283040;
+    --border: #2f3746; --border-strong: #46516a;
+    --text: #e3e7ee; --text-dim: #9ba5b7; --text-faint: #7a8496;
+    --accent: #6d98ff; --accent-hover: #8aadff; --accent-fg: #0b1220; --accent-bg: #1d2a4a;
+    --ok: #55c58a; --ok-bg: #16301f; --warn: #e2b04f; --warn-bg: #352a12; --err: #ff7f70; --err-bg: #3a1d1a;
+    --info: #6d98ff; --info-bg: #1d2a4a;
+    --c1: #6b97ff; --c2: #ff9a62; --c3: #4fd1a1; --c4: #c39bff; --c5: #e8c35a; --c6: #ff7fb5;
+    --s1: #6b97ff; --s2: #ff9a62; --s3: #4fd1a1; --s4: #c39bff; --s5: #e8c35a; --s6: #ff7fb5;
+    --s7: #4cc9e6; --s8: #ff7b7b; --s9: #a8d44a; --s10: #9fb0d0; --s11: #d09a68; --s12: #f08ad0;
+    --shadow-1: none; --shadow-pop: 0 10px 32px rgba(0, 0, 0, 0.55); --scrim: rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141a; --surface: #181d26; --surface-2: #1f2531; --surface-3: #283040;
+  --border: #2f3746; --border-strong: #46516a;
+  --text: #e3e7ee; --text-dim: #9ba5b7; --text-faint: #7a8496;
+  --accent: #6d98ff; --accent-hover: #8aadff; --accent-fg: #0b1220; --accent-bg: #1d2a4a;
+  --ok: #55c58a; --ok-bg: #16301f; --warn: #e2b04f; --warn-bg: #352a12; --err: #ff7f70; --err-bg: #3a1d1a;
+  --info: #6d98ff; --info-bg: #1d2a4a;
+  --c1: #6b97ff; --c2: #ff9a62; --c3: #4fd1a1; --c4: #c39bff; --c5: #e8c35a; --c6: #ff7fb5;
+  --s1: #6b97ff; --s2: #ff9a62; --s3: #4fd1a1; --s4: #c39bff; --s5: #e8c35a; --s6: #ff7fb5;
+  --s7: #4cc9e6; --s8: #ff7b7b; --s9: #a8d44a; --s10: #9fb0d0; --s11: #d09a68; --s12: #f08ad0;
+  --shadow-1: none; --shadow-pop: 0 10px 32px rgba(0, 0, 0, 0.55); --scrim: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+/* ---- base elements ---- */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: var(--fs-base) / var(--lh) var(--font); -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+img, svg, canvas { max-width: 100%; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--control-h); padding: 0 var(--sp-3);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  font-size: var(--fs-md); cursor: pointer; white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-fg); }
+button.danger { color: var(--err); }
+button.danger:hover:not(:disabled) { border-color: var(--err); color: var(--err); }
+button.ghost { background: transparent; border-color: transparent; }
+button.ghost:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; }
+button.small { min-height: 24px; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+button.icon { padding: 0; width: var(--control-h); }
+button[aria-pressed="true"], button.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+input, select, textarea {
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  padding: 0 var(--sp-2); max-width: 100%; min-width: 0; font-size: var(--fs-md);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select { min-height: var(--control-h); }
+input[type="file"] { border: 0; padding: 0; background: transparent; }
+input[type="checkbox"], input[type="radio"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent-bg); }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--err); }
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
+textarea { font-family: var(--mono); font-size: var(--fs-sm); width: 100%; min-height: 90px; padding: var(--sp-2); }
+
+pre, code { font-family: var(--mono); font-size: var(--fs-sm); }
+pre { background: var(--surface-2); padding: var(--sp-2); border-radius: var(--r-md); overflow: auto; margin: 0; }
+
+table { border-collapse: collapse; width: 100%; font-size: var(--fs-md); }
+th, td { text-align: left; padding: 5px var(--sp-3) 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; }
+th { color: var(--text-dim); font-weight: 600; font-size: var(--fs-sm); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+
+details > summary { cursor: pointer; }
+fieldset { border: 1px solid var(--border); border-radius: var(--r-md); margin: 0; padding: var(--sp-2) var(--sp-3); min-width: 0; }
+legend { color: var(--text-dim); font-size: var(--fs-sm); padding: 0 var(--sp-1); }
+
+@media (max-width: 640px) {
+  :root { --control-h: 34px; }
+}

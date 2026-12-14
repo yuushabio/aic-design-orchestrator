@@ -1,0 +1,540 @@
+{
+  "modules": [
+    {
+      "name": "OTA_SE_TELESCOPIC_RESISTOR_REFERENCE",
+      "parameters": [
+        "VDD",
+        "VSS",
+        "VINP",
+        "VINN",
+        "VOUTP"
+      ],
+      "constraints": [
+        {
+          "constraint": "PowerPorts",
+          "ports": [
+            "VDD"
+          ],
+          "propagate": true
+        },
+        {
+          "constraint": "GroundPorts",
+          "ports": [
+            "VSS"
+          ],
+          "propagate": true
+        },
+        {
+          "constraint": "SymmetricBlocks",
+          "pairs": [
+            [
+              "X_XM2",
+              "X_XM1"
+            ],
+            [
+              "X_XM3_XM4"
+            ]
+          ],
+          "direction": "V"
+        },
+        {
+          "constraint": "SymmetricBlocks",
+          "pairs": [
+            [
+              "X_XM11_XM14_XM15_XM22"
+            ],
+            [
+              "X_XM21_XM9"
+            ]
+          ],
+          "direction": "V"
+        },
+        {
+          "constraint": "SymmetricNets",
+          "net1": "NET1",
+          "net2": "NET15",
+          "pins1": [
+            "X_XM3_XM4/DB",
+            "X_XM2/S"
+          ],
+          "pins2": [
+            "X_XM3_XM4/DA",
+            "X_XM1/S"
+          ],
+          "direction": "V"
+        },
+        {
+          "constraint": "SymmetricNets",
+          "net1": "VINN",
+          "net2": "VINP",
+          "pins1": [
+            "X_XM3_XM4/GB",
+            "VINN"
+          ],
+          "pins2": [
+            "X_XM3_XM4/GA",
+            "VINP"
+          ],
+          "direction": "V"
+        }
+      ],
+      "instances": [
+        {
+          "abstract_template_name": "CMB_PMOS_3_88951088",
+          "instance_name": "X_XM11_XM14_XM15_XM22",
+          "fa_map": [
+            {
+              "formal": "DA",
+              "actual": "NET5"
+            },
+            {
+              "formal": "DB",
+              "actual": "NET0"
+            },
+            {
+              "formal": "DC",
+              "actual": "NET6"
+            },
+            {
+              "formal": "DD",
+              "actual": "NET14"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "SCM_NMOS_84491210",
+          "instance_name": "X_XM21_XM9",
+          "fa_map": [
+            {
+              "formal": "DA",
+              "actual": "NET14"
+            },
+            {
+              "formal": "DB",
+              "actual": "NET2"
+            },
+            {
+              "formal": "S",
+              "actual": "VSS"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "SCM_PMOS_25815035",
+          "instance_name": "X_XM7_XM8",
+          "fa_map": [
+            {
+              "formal": "DA",
+              "actual": "NET3"
+            },
+            {
+              "formal": "DB",
+              "actual": "NET12"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DP_NMOS_B_70823039",
+          "instance_name": "X_XM3_XM4",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "DA",
+              "actual": "NET15"
+            },
+            {
+              "formal": "DB",
+              "actual": "NET1"
+            },
+            {
+              "formal": "GA",
+              "actual": "VINP"
+            },
+            {
+              "formal": "GB",
+              "actual": "VINN"
+            },
+            {
+              "formal": "S",
+              "actual": "NET2"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "RES_2T_98531988",
+          "instance_name": "X_R1",
+          "fa_map": [
+            {
+              "formal": "MINUS",
+              "actual": "VSS"
+            },
+            {
+              "formal": "PLUS",
+              "actual": "NET11"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_NMOS_S_10793314",
+          "instance_name": "X_XM20",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "NET13"
+            },
+            {
+              "formal": "S",
+              "actual": "VSS"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_NMOS_24064734",
+          "instance_name": "X_XM10",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET0"
+            },
+            {
+              "formal": "S",
+              "actual": "NET2"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_NMOS_26608262",
+          "instance_name": "X_XM16",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET10"
+            },
+            {
+              "formal": "S",
+              "actual": "NET9"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_NMOS_26608262",
+          "instance_name": "X_XM18",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET9"
+            },
+            {
+              "formal": "S",
+              "actual": "NET13"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_PMOS_95455748",
+          "instance_name": "X_XM13",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VDD"
+            },
+            {
+              "formal": "D",
+              "actual": "NET7"
+            },
+            {
+              "formal": "S",
+              "actual": "NET5"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "DCL_PMOS_98508637",
+          "instance_name": "X_XM5",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VDD"
+            },
+            {
+              "formal": "D",
+              "actual": "NET4"
+            },
+            {
+              "formal": "S",
+              "actual": "NET3"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "NMOS_4T_14089408",
+          "instance_name": "X_XM1",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET4"
+            },
+            {
+              "formal": "G",
+              "actual": "NET0"
+            },
+            {
+              "formal": "S",
+              "actual": "NET15"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "NMOS_4T_89286828",
+          "instance_name": "X_XM17",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET7"
+            },
+            {
+              "formal": "G",
+              "actual": "NET10"
+            },
+            {
+              "formal": "S",
+              "actual": "NET8"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "NMOS_4T_92949967",
+          "instance_name": "X_XM19",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "NET8"
+            },
+            {
+              "formal": "G",
+              "actual": "NET9"
+            },
+            {
+              "formal": "S",
+              "actual": "NET11"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "NMOS_4T_14089408",
+          "instance_name": "X_XM2",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VSS"
+            },
+            {
+              "formal": "D",
+              "actual": "VOUTP"
+            },
+            {
+              "formal": "G",
+              "actual": "NET0"
+            },
+            {
+              "formal": "S",
+              "actual": "NET1"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "PMOS_4T_74127534",
+          "instance_name": "X_XM12",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VDD"
+            },
+            {
+              "formal": "D",
+              "actual": "NET10"
+            },
+            {
+              "formal": "G",
+              "actual": "NET7"
+            },
+            {
+              "formal": "S",
+              "actual": "NET6"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "PMOS_4T_57177216",
+          "instance_name": "X_XM6",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "VDD"
+            },
+            {
+              "formal": "D",
+              "actual": "VOUTP"
+            },
+            {
+              "formal": "G",
+              "actual": "NET4"
+            },
+            {
+              "formal": "S",
+              "actual": "NET12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CMB_PMOS_3_88951088",
+      "parameters": [
+        "DA",
+        "DB",
+        "DC",
+        "DD",
+        "S"
+      ],
+      "constraints": [],
+      "instances": [
+        {
+          "abstract_template_name": "CMB_PMOS_2_98664933",
+          "instance_name": "X_M0_M1_M2",
+          "fa_map": [
+            {
+              "formal": "DA",
+              "actual": "DA"
+            },
+            {
+              "formal": "DB",
+              "actual": "DB"
+            },
+            {
+              "formal": "DC",
+              "actual": "DC"
+            },
+            {
+              "formal": "S",
+              "actual": "S"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "PMOS_S_53997931",
+          "instance_name": "X_M3",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "DD"
+            },
+            {
+              "formal": "G",
+              "actual": "DA"
+            },
+            {
+              "formal": "S",
+              "actual": "S"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CMB_PMOS_2_98664933",
+      "parameters": [
+        "DA",
+        "DB",
+        "DC",
+        "S"
+      ],
+      "constraints": [],
+      "instances": [
+        {
+          "abstract_template_name": "SCM_PMOS_58183381",
+          "instance_name": "X_M0_M1",
+          "fa_map": [
+            {
+              "formal": "DA",
+              "actual": "DA"
+            },
+            {
+              "formal": "DB",
+              "actual": "DB"
+            },
+            {
+              "formal": "S",
+              "actual": "S"
+            }
+          ]
+        },
+        {
+          "abstract_template_name": "PMOS_S_53997931",
+          "instance_name": "X_M2",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "DC"
+            },
+            {
+              "formal": "G",
+              "actual": "DA"
+            },
+            {
+              "formal": "S",
+              "actual": "S"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "global_signals": [
+    {
+      "prefix": "global_power",
+      "formal": "supply0",
+      "actual": "VSS"
+    },
+    {
+      "prefix": "global_power",
+      "formal": "supply1",
+      "actual": "VDD"
+    }
+  ]
+}

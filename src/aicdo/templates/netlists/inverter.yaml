@@ -1,0 +1,15 @@
+id: inverter
+name: Inverter
+category: logic
+description: >-
+  Static CMOS inverter, the smallest logic cell. Its ports and device names match the BAG
+  inv_analog cell, so that cell can replace it as an abstract block in a hierarchical design.
+top: inv
+ports:
+  - {name: in, role: input}
+  - {name: out, role: output}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: inv_vtc
+testbench_roles: {in: input, out: output, VDD: supply, VSS: ground}

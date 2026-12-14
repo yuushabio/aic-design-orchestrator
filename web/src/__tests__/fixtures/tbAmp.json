@@ -1,0 +1,1774 @@
+{
+ "diff_single": {
+  "kind": "amp_open",
+  "request": {
+   "analyses": [
+    {
+     "type": "op"
+    },
+    {
+     "type": "ac",
+     "sweep": "dec",
+     "points": 20,
+     "fstart": "1",
+     "fstop": "10g"
+    }
+   ],
+   "sources": [
+    {
+     "name": "tb_vss",
+     "node": "VSS",
+     "ref": "0",
+     "dc": 0
+    },
+    {
+     "name": "tb_vdd",
+     "node": "VDD",
+     "ref": "0",
+     "dc": "1.2"
+    },
+    {
+     "name": "tb_vb",
+     "node": "vb",
+     "ref": "0",
+     "dc": "0.6"
+    },
+    {
+     "name": "tb_inp",
+     "node": "inp",
+     "ref": "0",
+     "dc": "0.6",
+     "ac": 1
+    }
+   ],
+   "elements": [
+    {
+     "kind": "c",
+     "name": "tb_load_out",
+     "node": "out",
+     "ref": "0",
+     "value": "100f"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "node": "out",
+     "ref": "inn",
+     "value": "1T"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acgnd",
+     "node": "inn",
+     "ref": "0",
+     "value": "1T"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "analysis": "ac",
+     "expr": "FIND vdb(out) AT=1"
+    },
+    {
+     "name": "ugbw_hz",
+     "analysis": "ac",
+     "expr": "WHEN vdb(out)=0 FALL=1"
+    },
+    {
+     "name": "ph_dc_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(out) AT=1"
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(out) WHEN vdb(out)=0 FALL=1"
+    },
+    {
+     "name": "pm_deg",
+     "analysis": "ac",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'"
+    }
+   ],
+   "save": [
+    "inp",
+    "inn",
+    "out"
+   ],
+   "testbench": {
+    "kind": "amp_open",
+    "label": "Amplifier, open loop",
+    "group": "Amplifier"
+   }
+  },
+  "warnings": [],
+  "wiring": {
+   "pins": [
+    {
+     "port": "inp",
+     "role": "input+",
+     "side": "left"
+    },
+    {
+     "port": "inn",
+     "role": "input-",
+     "side": "left"
+    },
+    {
+     "port": "out",
+     "role": "output",
+     "side": "right"
+    },
+    {
+     "port": "VDD",
+     "role": "supply",
+     "side": "top"
+    },
+    {
+     "port": "VSS",
+     "role": "ground",
+     "side": "bottom"
+    },
+    {
+     "port": "vb",
+     "role": "bias_v",
+     "side": "left"
+    }
+   ],
+   "parts": [
+    {
+     "kind": "v",
+     "name": "tb_vss",
+     "a": "VSS",
+     "b": "0",
+     "label": "0 V dc",
+     "note": "ground"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vdd",
+     "a": "VDD",
+     "b": "0",
+     "label": "1.2 V dc",
+     "note": "supply"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vb",
+     "a": "vb",
+     "b": "0",
+     "label": "0.6 V dc",
+     "note": "DC bias voltage"
+    },
+    {
+     "kind": "v",
+     "name": "tb_inp",
+     "a": "inp",
+     "b": "0",
+     "label": "0.6 V dc, ac +1 V",
+     "note": "input +, 1 V AC (input - is AC ground)"
+    },
+    {
+     "kind": "c",
+     "name": "tb_load_out",
+     "a": "out",
+     "b": "0",
+     "label": "C 100f",
+     "note": "load capacitor"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "a": "out",
+     "b": "inn",
+     "label": "L 1T",
+     "note": "DC servo: closes the loop at DC only (a 1 TH inductor), open for AC"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acgnd",
+     "a": "inn",
+     "b": "0",
+     "label": "C 1T",
+     "note": "grounds the negative input for AC (1 TF)"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "unit": "dB",
+     "expr": "FIND vdb(out) AT=1",
+     "what": "[v(out)] / [v(inp)] at 1 Hz"
+    },
+    {
+     "name": "ugbw_hz",
+     "label": "Unity-gain frequency",
+     "unit": "Hz",
+     "expr": "WHEN vdb(out)=0 FALL=1",
+     "what": "frequency where vdb(out) crosses 0 dB"
+    },
+    {
+     "name": "ph_dc_rad",
+     "label": "ph_dc_rad",
+     "unit": "",
+     "expr": "FIND vp(out) AT=1",
+     "what": ""
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "label": "ph_ugbw_rad",
+     "unit": "",
+     "expr": "FIND vp(out) WHEN vdb(out)=0 FALL=1",
+     "what": ""
+    },
+    {
+     "name": "pm_deg",
+     "label": "Phase margin",
+     "unit": "deg",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'",
+     "what": "180 deg + phase of out at unity gain relative to its phase at 1 Hz"
+    }
+   ],
+   "notes": [
+    "DC feedback from out to inn sets the operating point; only inp is driven (1 V AC), inn is AC ground, so the loop stays open for AC."
+   ],
+   "config": {
+    "vdd": "1.2",
+    "input": "differential",
+    "output": "single-ended",
+    "feedback": "servo",
+    "load": "C",
+    "cload": "100f",
+    "rload": "100k",
+    "vcm": "0.6",
+    "fstart": "1",
+    "fstop": "10g",
+    "points": "20",
+    "cmrr": "no",
+    "psrr": "no"
+   }
+  }
+ },
+ "diff_diff": {
+  "kind": "amp_open",
+  "request": {
+   "analyses": [
+    {
+     "type": "op"
+    },
+    {
+     "type": "dc",
+     "source": "tb_inp",
+     "start": "0.6",
+     "stop": "0.601",
+     "step": "1m"
+    },
+    {
+     "type": "ac",
+     "sweep": "dec",
+     "points": 20,
+     "fstart": "1",
+     "fstop": "10g"
+    }
+   ],
+   "sources": [
+    {
+     "name": "tb_vss",
+     "node": "VSS",
+     "ref": "0",
+     "dc": 0
+    },
+    {
+     "name": "tb_vdd",
+     "node": "VDD",
+     "ref": "0",
+     "dc": "1.2"
+    },
+    {
+     "name": "tb_vb",
+     "node": "vb",
+     "ref": "0",
+     "dc": "0.6"
+    },
+    {
+     "name": "tb_inp",
+     "node": "inp",
+     "ref": "0",
+     "dc": "0.6",
+     "ac": 1
+    }
+   ],
+   "elements": [
+    {
+     "kind": "c",
+     "name": "tb_load_outp",
+     "node": "outp",
+     "ref": "0",
+     "value": "100f"
+    },
+    {
+     "kind": "c",
+     "name": "tb_load_outn",
+     "node": "outn",
+     "ref": "0",
+     "value": "100f"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "node": "outp",
+     "ref": "inn",
+     "value": "1T"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acgnd",
+     "node": "inn",
+     "ref": "0",
+     "value": "1T"
+    },
+    {
+     "kind": "e",
+     "name": "tb_od",
+     "node": "tb_od",
+     "ref": "0",
+     "value": "outp outn 1"
+    },
+    {
+     "kind": "e",
+     "name": "tb_oc_half",
+     "node": "tb_oc_p",
+     "ref": "0",
+     "value": "outp 0 0.5"
+    },
+    {
+     "kind": "e",
+     "name": "tb_oc",
+     "node": "tb_oc",
+     "ref": "tb_oc_p",
+     "value": "outn 0 0.5"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "analysis": "ac",
+     "expr": "FIND vdb(tb_od) AT=1"
+    },
+    {
+     "name": "ugbw_hz",
+     "analysis": "ac",
+     "expr": "WHEN vdb(tb_od)=0 FALL=1"
+    },
+    {
+     "name": "ph_dc_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(tb_od) AT=1"
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(tb_od) WHEN vdb(tb_od)=0 FALL=1"
+    },
+    {
+     "name": "pm_deg",
+     "analysis": "ac",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'"
+    },
+    {
+     "name": "vout_cm",
+     "analysis": "dc",
+     "expr": "FIND v(tb_oc) AT=0.6"
+    }
+   ],
+   "save": [
+    "tb_od",
+    "tb_oc",
+    "inp",
+    "inn",
+    "outp",
+    "outn"
+   ],
+   "testbench": {
+    "kind": "amp_open",
+    "label": "Amplifier, open loop",
+    "group": "Amplifier"
+   }
+  },
+  "warnings": [],
+  "wiring": {
+   "pins": [
+    {
+     "port": "inp",
+     "role": "input+",
+     "side": "left"
+    },
+    {
+     "port": "inn",
+     "role": "input-",
+     "side": "left"
+    },
+    {
+     "port": "outp",
+     "role": "output",
+     "side": "right"
+    },
+    {
+     "port": "outn",
+     "role": "output-",
+     "side": "right"
+    },
+    {
+     "port": "VDD",
+     "role": "supply",
+     "side": "top"
+    },
+    {
+     "port": "VSS",
+     "role": "ground",
+     "side": "bottom"
+    },
+    {
+     "port": "vb",
+     "role": "bias_v",
+     "side": "left"
+    }
+   ],
+   "parts": [
+    {
+     "kind": "v",
+     "name": "tb_vss",
+     "a": "VSS",
+     "b": "0",
+     "label": "0 V dc",
+     "note": "ground"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vdd",
+     "a": "VDD",
+     "b": "0",
+     "label": "1.2 V dc",
+     "note": "supply"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vb",
+     "a": "vb",
+     "b": "0",
+     "label": "0.6 V dc",
+     "note": "DC bias voltage"
+    },
+    {
+     "kind": "v",
+     "name": "tb_inp",
+     "a": "inp",
+     "b": "0",
+     "label": "0.6 V dc, ac +1 V",
+     "note": "input +, 1 V AC (input - is AC ground)"
+    },
+    {
+     "kind": "c",
+     "name": "tb_load_outp",
+     "a": "outp",
+     "b": "0",
+     "label": "C 100f",
+     "note": "load capacitor"
+    },
+    {
+     "kind": "c",
+     "name": "tb_load_outn",
+     "a": "outn",
+     "b": "0",
+     "label": "C 100f",
+     "note": "load capacitor"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "a": "outp",
+     "b": "inn",
+     "label": "L 1T",
+     "note": "DC servo: closes the loop at DC only (a 1 TH inductor), open for AC"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acgnd",
+     "a": "inn",
+     "b": "0",
+     "label": "C 1T",
+     "note": "grounds the negative input for AC (1 TF)"
+    },
+    {
+     "kind": "e",
+     "name": "tb_od",
+     "a": "tb_od",
+     "b": "0",
+     "label": "v(tb_od) = v(outp) - v(outn)",
+     "note": "probe: tb_od = v(outp) - v(outn)"
+    },
+    {
+     "kind": "e",
+     "name": "tb_oc_half",
+     "a": "tb_oc_p",
+     "b": "0",
+     "label": "v(tb_oc_p) = 0.5 * v(outp)",
+     "note": "probe: half of the positive leg"
+    },
+    {
+     "kind": "e",
+     "name": "tb_oc",
+     "a": "tb_oc",
+     "b": "tb_oc_p",
+     "label": "v(tb_oc) = v(tb_oc_p) + 0.5 * v(outn)",
+     "note": "probe: tb_oc = (v(outp) + v(outn)) / 2"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "unit": "dB",
+     "expr": "FIND vdb(tb_od) AT=1",
+     "what": "[v(outp) - v(outn)] / [v(inp)] at 1 Hz"
+    },
+    {
+     "name": "ugbw_hz",
+     "label": "Unity-gain frequency",
+     "unit": "Hz",
+     "expr": "WHEN vdb(tb_od)=0 FALL=1",
+     "what": "frequency where vdb(tb_od) crosses 0 dB"
+    },
+    {
+     "name": "ph_dc_rad",
+     "label": "ph_dc_rad",
+     "unit": "",
+     "expr": "FIND vp(tb_od) AT=1",
+     "what": ""
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "label": "ph_ugbw_rad",
+     "unit": "",
+     "expr": "FIND vp(tb_od) WHEN vdb(tb_od)=0 FALL=1",
+     "what": ""
+    },
+    {
+     "name": "pm_deg",
+     "label": "Phase margin",
+     "unit": "deg",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'",
+     "what": "180 deg + phase of tb_od at unity gain relative to its phase at 1 Hz"
+    },
+    {
+     "name": "vout_cm",
+     "label": "Output common mode",
+     "unit": "V",
+     "expr": "FIND v(tb_oc) AT=0.6",
+     "what": "(v(outp) + v(outn)) / 2 at the DC operating point"
+    }
+   ],
+   "notes": [
+    "DC feedback from outp to inn sets the operating point; only inp is driven (1 V AC), inn is AC ground, so the loop stays open for AC."
+   ],
+   "config": {
+    "vdd": "1.2",
+    "input": "differential",
+    "output": "differential",
+    "feedback": "servo",
+    "load": "C",
+    "cload": "100f",
+    "rload": "100k",
+    "vcm": "0.6",
+    "fstart": "1",
+    "fstop": "10g",
+    "points": "20",
+    "cmrr": "no",
+    "psrr": "no"
+   }
+  }
+ },
+ "single_single": {
+  "kind": "amp_open",
+  "request": {
+   "analyses": [
+    {
+     "type": "op"
+    },
+    {
+     "type": "ac",
+     "sweep": "dec",
+     "points": 20,
+     "fstart": "1",
+     "fstop": "10g"
+    }
+   ],
+   "sources": [
+    {
+     "name": "tb_vss",
+     "node": "VSS",
+     "ref": "0",
+     "dc": 0
+    },
+    {
+     "name": "tb_vdd",
+     "node": "VDD",
+     "ref": "0",
+     "dc": "1.2"
+    },
+    {
+     "name": "tb_vb",
+     "node": "vb",
+     "ref": "0",
+     "dc": "0.6"
+    },
+    {
+     "name": "tb_in",
+     "node": "tb_acin",
+     "ref": "0",
+     "dc": 0,
+     "ac": 1
+    }
+   ],
+   "elements": [
+    {
+     "kind": "c",
+     "name": "tb_load_out",
+     "node": "out",
+     "ref": "0",
+     "value": "100f"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acin",
+     "node": "tb_acin",
+     "ref": "inp",
+     "value": "1T"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "node": "out",
+     "ref": "inp",
+     "value": "1T"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "analysis": "ac",
+     "expr": "FIND vdb(out) AT=1"
+    },
+    {
+     "name": "ugbw_hz",
+     "analysis": "ac",
+     "expr": "WHEN vdb(out)=0 FALL=1"
+    },
+    {
+     "name": "ph_dc_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(out) AT=1"
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "analysis": "ac",
+     "expr": "FIND vp(out) WHEN vdb(out)=0 FALL=1"
+    },
+    {
+     "name": "pm_deg",
+     "analysis": "ac",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'"
+    }
+   ],
+   "save": [
+    "inp",
+    "out"
+   ],
+   "testbench": {
+    "kind": "amp_open",
+    "label": "Amplifier, open loop",
+    "group": "Amplifier"
+   }
+  },
+  "warnings": [
+   "port 'inn' has no role: left unconnected"
+  ],
+  "wiring": {
+   "pins": [
+    {
+     "port": "inp",
+     "role": "input",
+     "side": "left"
+    },
+    {
+     "port": "out",
+     "role": "output",
+     "side": "right"
+    },
+    {
+     "port": "VDD",
+     "role": "supply",
+     "side": "top"
+    },
+    {
+     "port": "VSS",
+     "role": "ground",
+     "side": "bottom"
+    },
+    {
+     "port": "vb",
+     "role": "bias_v",
+     "side": "left"
+    }
+   ],
+   "parts": [
+    {
+     "kind": "v",
+     "name": "tb_vss",
+     "a": "VSS",
+     "b": "0",
+     "label": "0 V dc",
+     "note": "ground"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vdd",
+     "a": "VDD",
+     "b": "0",
+     "label": "1.2 V dc",
+     "note": "supply"
+    },
+    {
+     "kind": "v",
+     "name": "tb_vb",
+     "a": "vb",
+     "b": "0",
+     "label": "0.6 V dc",
+     "note": "DC bias voltage"
+    },
+    {
+     "kind": "v",
+     "name": "tb_in",
+     "a": "tb_acin",
+     "b": "0",
+     "label": "0 V dc, ac +1 V",
+     "note": "single-ended input, 1 V AC, no DC (blocked)"
+    },
+    {
+     "kind": "c",
+     "name": "tb_load_out",
+     "a": "out",
+     "b": "0",
+     "label": "C 100f",
+     "note": "load capacitor"
+    },
+    {
+     "kind": "c",
+     "name": "tb_acin",
+     "a": "tb_acin",
+     "b": "inp",
+     "label": "C 1T",
+     "note": "AC coupling of the source (1 TF)"
+    },
+    {
+     "kind": "l",
+     "name": "tb_fb",
+     "a": "out",
+     "b": "inp",
+     "label": "L 1T",
+     "note": "DC servo: closes the loop at DC only; the input sits where the output settles"
+    }
+   ],
+   "measures": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "unit": "dB",
+     "expr": "FIND vdb(out) AT=1",
+     "what": "[v(out)] / [v(tb_acin)] at 1 Hz"
+    },
+    {
+     "name": "ugbw_hz",
+     "label": "Unity-gain frequency",
+     "unit": "Hz",
+     "expr": "WHEN vdb(out)=0 FALL=1",
+     "what": "frequency where vdb(out) crosses 0 dB"
+    },
+    {
+     "name": "ph_dc_rad",
+     "label": "ph_dc_rad",
+     "unit": "",
+     "expr": "FIND vp(out) AT=1",
+     "what": ""
+    },
+    {
+     "name": "ph_ugbw_rad",
+     "label": "ph_ugbw_rad",
+     "unit": "",
+     "expr": "FIND vp(out) WHEN vdb(out)=0 FALL=1",
+     "what": ""
+    },
+    {
+     "name": "pm_deg",
+     "label": "Phase margin",
+     "unit": "deg",
+     "expr": "PARAM='180+(ph_ugbw_rad-ph_dc_rad)*180/3.14159265358979'",
+     "what": "180 deg + phase of out at unity gain relative to its phase at 1 Hz"
+    }
+   ],
+   "notes": [
+    "The input inp has no DC source: a 1 TH inductor from out sets its DC level (negative feedback needs an inverting amplifier). The AC source couples in through a 1 TF capacitor."
+   ],
+   "config": {
+    "vdd": "1.2",
+    "input": "single-ended",
+    "output": "single-ended",
+    "feedback": "servo",
+    "load": "C",
+    "cload": "100f",
+    "rload": "100k",
+    "vcm": "0.6",
+    "fstart": "1",
+    "fstop": "10g",
+    "points": "20",
+    "cmrr": "no",
+    "psrr": "no"
+   }
+  }
+ },
+ "_kinds": [
+  {
+   "id": "amp_open",
+   "label": "Amplifier, open loop",
+   "group": "Amplifier",
+   "summary": "Gain, unity-gain frequency and phase margin of an amplifier. A DC servo (or nothing) sets the operating point and the AC response stays open loop. Choose single-ended or differential input and output, and the load.",
+   "slots": [
+    {
+     "id": "in_se",
+     "label": "Input",
+     "roles": [
+      "input"
+     ],
+     "required": true,
+     "help": "The single-ended input",
+     "when": {
+      "input": [
+       "single-ended"
+      ]
+     }
+    },
+    {
+     "id": "in_p",
+     "label": "Input +",
+     "roles": [
+      "input+"
+     ],
+     "required": true,
+     "help": "Positive leg of the differential input",
+     "when": {
+      "input": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "in_n",
+     "label": "Input -",
+     "roles": [
+      "input-"
+     ],
+     "required": true,
+     "help": "Negative leg of the differential input",
+     "when": {
+      "input": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "out_p",
+     "label": "Output",
+     "roles": [
+      "output"
+     ],
+     "required": true,
+     "help": "The output (positive leg if differential)",
+     "when": {}
+    },
+    {
+     "id": "out_n",
+     "label": "Output -",
+     "roles": [
+      "output-"
+     ],
+     "required": true,
+     "help": "Negative leg of the differential output",
+     "when": {
+      "output": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "supply",
+     "label": "Supply",
+     "roles": [
+      "supply"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    },
+    {
+     "id": "ground",
+     "label": "Ground",
+     "roles": [
+      "ground"
+     ],
+     "required": false,
+     "help": "Tied to node 0",
+     "when": {}
+    },
+    {
+     "id": "bias_v",
+     "label": "Voltage bias",
+     "roles": [
+      "bias_v"
+     ],
+     "required": false,
+     "help": "DC voltage (needs a value)",
+     "when": {}
+    },
+    {
+     "id": "bias_i",
+     "label": "Current bias",
+     "roles": [
+      "bias_i"
+     ],
+     "required": false,
+     "help": "DC current into the port",
+     "when": {}
+    },
+    {
+     "id": "enable",
+     "label": "Enable",
+     "roles": [
+      "enable"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    }
+   ],
+   "params": [
+    {
+     "name": "vdd",
+     "label": "Supply",
+     "default": "1.2",
+     "unit": "V",
+     "help": "Voltage on every supply port.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "input",
+     "label": "Input",
+     "default": "differential",
+     "unit": "",
+     "help": "Single-ended: one input port driven with 1 V AC. Differential: two ports driven +0.5 / -0.5 V AC (open loop) so the differential input is 1 V.",
+     "choices": [
+      "single-ended",
+      "differential"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "output",
+     "label": "Output",
+     "default": "single-ended",
+     "unit": "",
+     "help": "Single-ended: measure v(out). Differential: measure v(out+) - v(out-) through the helper node tb_od, and the output common mode.",
+     "choices": [
+      "single-ended",
+      "differential"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "feedback",
+     "label": "AC operating point",
+     "default": "servo",
+     "unit": "",
+     "help": "How the output is kept at its DC operating point. DC servo: output to the negative input through a 1 TH inductor (closed at DC, open for AC), AC response stays open loop. Unity-gain buffer: output tied to the negative input, the closed loop is measured. None: nothing closes the loop (the output may saturate).",
+     "choices": [
+      "servo",
+      "none"
+     ],
+     "choice_labels": {
+      "servo": "Open loop with DC servo",
+      "buffer": "Unity-gain buffer",
+      "none": "None (open loop, as is)"
+     },
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "load",
+     "label": "Load",
+     "default": "C",
+     "unit": "",
+     "help": "What hangs on each output to ground: a capacitor, a resistor or both in parallel.",
+     "choices": [
+      "C",
+      "R",
+      "R and C"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "cload",
+     "label": "Load capacitance",
+     "default": "100f",
+     "unit": "F",
+     "help": "Capacitor from each output to ground.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {
+      "load": [
+       "C",
+       "R and C"
+      ]
+     },
+     "advanced": false
+    },
+    {
+     "name": "rload",
+     "label": "Load resistance",
+     "default": "100k",
+     "unit": "ohm",
+     "help": "Resistor from each output to ground.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {
+      "load": [
+       "R",
+       "R and C"
+      ]
+     },
+     "advanced": false
+    },
+    {
+     "name": "vcm",
+     "label": "Input common mode",
+     "default": "0.6",
+     "unit": "V",
+     "help": "DC level of the input(s); usually about half the supply.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "fstart",
+     "label": "Start frequency",
+     "default": "1",
+     "unit": "Hz",
+     "help": "Lowest AC frequency; the DC gain is read here.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "fstop",
+     "label": "Stop frequency",
+     "default": "10g",
+     "unit": "Hz",
+     "help": "Highest AC frequency.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "points",
+     "label": "Points per decade",
+     "default": "20",
+     "unit": "",
+     "help": "Resolution of the AC sweep.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "cmrr",
+     "label": "Measure CMRR",
+     "default": "no",
+     "unit": "",
+     "help": "Extra AC run with a common-mode input (both legs +1 V AC, differential input 0): CMRR = differential gain / common-mode gain at the start frequency. Needs a differential input and no buffer.",
+     "choices": [
+      "no",
+      "yes"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "psrr",
+     "label": "Measure PSRR",
+     "default": "no",
+     "unit": "",
+     "help": "Extra AC run with 1 V AC on the supply and the input AC off: PSRR = differential gain / supply-to-output gain at the start frequency. Needs a supply port.",
+     "choices": [
+      "no",
+      "yes"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    }
+   ],
+   "metrics": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "unit": "dB",
+     "when": {}
+    },
+    {
+     "name": "ugbw_hz",
+     "label": "Unity-gain frequency",
+     "unit": "Hz",
+     "when": {
+      "feedback": [
+       "servo",
+       "none"
+      ]
+     }
+    },
+    {
+     "name": "pm_deg",
+     "label": "Phase margin",
+     "unit": "deg",
+     "when": {
+      "feedback": [
+       "servo",
+       "none"
+      ]
+     }
+    },
+    {
+     "name": "vout_cm",
+     "label": "Output common mode",
+     "unit": "V",
+     "when": {
+      "output": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "name": "cmrr_db",
+     "label": "CMRR",
+     "unit": "dB",
+     "when": {
+      "cmrr": [
+       "yes"
+      ]
+     }
+    },
+    {
+     "name": "psrr_db",
+     "label": "PSRR",
+     "unit": "dB",
+     "when": {
+      "psrr": [
+       "yes"
+      ]
+     }
+    }
+   ],
+   "builder": "amp_ac",
+   "preset": {}
+  },
+  {
+   "id": "amp_buffer",
+   "label": "Amplifier, closed loop (buffer)",
+   "group": "Amplifier",
+   "summary": "The amplifier as a unity-gain buffer (output tied to the negative input): closed-loop gain, -3 dB bandwidth and peaking.",
+   "slots": [
+    {
+     "id": "in_se",
+     "label": "Input",
+     "roles": [
+      "input"
+     ],
+     "required": true,
+     "help": "The single-ended input",
+     "when": {
+      "input": [
+       "single-ended"
+      ]
+     }
+    },
+    {
+     "id": "in_p",
+     "label": "Input +",
+     "roles": [
+      "input+"
+     ],
+     "required": true,
+     "help": "Positive leg of the differential input",
+     "when": {
+      "input": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "in_n",
+     "label": "Input -",
+     "roles": [
+      "input-"
+     ],
+     "required": true,
+     "help": "Negative leg of the differential input",
+     "when": {
+      "input": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "out_p",
+     "label": "Output",
+     "roles": [
+      "output"
+     ],
+     "required": true,
+     "help": "The output (positive leg if differential)",
+     "when": {}
+    },
+    {
+     "id": "out_n",
+     "label": "Output -",
+     "roles": [
+      "output-"
+     ],
+     "required": true,
+     "help": "Negative leg of the differential output",
+     "when": {
+      "output": [
+       "differential"
+      ]
+     }
+    },
+    {
+     "id": "supply",
+     "label": "Supply",
+     "roles": [
+      "supply"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    },
+    {
+     "id": "ground",
+     "label": "Ground",
+     "roles": [
+      "ground"
+     ],
+     "required": false,
+     "help": "Tied to node 0",
+     "when": {}
+    },
+    {
+     "id": "bias_v",
+     "label": "Voltage bias",
+     "roles": [
+      "bias_v"
+     ],
+     "required": false,
+     "help": "DC voltage (needs a value)",
+     "when": {}
+    },
+    {
+     "id": "bias_i",
+     "label": "Current bias",
+     "roles": [
+      "bias_i"
+     ],
+     "required": false,
+     "help": "DC current into the port",
+     "when": {}
+    },
+    {
+     "id": "enable",
+     "label": "Enable",
+     "roles": [
+      "enable"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    }
+   ],
+   "params": [
+    {
+     "name": "vdd",
+     "label": "Supply",
+     "default": "1.2",
+     "unit": "V",
+     "help": "Voltage on every supply port.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "load",
+     "label": "Load",
+     "default": "C",
+     "unit": "",
+     "help": "What hangs on each output to ground: a capacitor, a resistor or both in parallel.",
+     "choices": [
+      "C",
+      "R",
+      "R and C"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "cload",
+     "label": "Load capacitance",
+     "default": "100f",
+     "unit": "F",
+     "help": "Capacitor from each output to ground.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {
+      "load": [
+       "C",
+       "R and C"
+      ]
+     },
+     "advanced": false
+    },
+    {
+     "name": "rload",
+     "label": "Load resistance",
+     "default": "100k",
+     "unit": "ohm",
+     "help": "Resistor from each output to ground.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {
+      "load": [
+       "R",
+       "R and C"
+      ]
+     },
+     "advanced": false
+    },
+    {
+     "name": "vcm",
+     "label": "Input common mode",
+     "default": "0.6",
+     "unit": "V",
+     "help": "DC level of the input(s); usually about half the supply.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "fstart",
+     "label": "Start frequency",
+     "default": "1",
+     "unit": "Hz",
+     "help": "Lowest AC frequency; the DC gain is read here.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "fstop",
+     "label": "Stop frequency",
+     "default": "10g",
+     "unit": "Hz",
+     "help": "Highest AC frequency.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "points",
+     "label": "Points per decade",
+     "default": "20",
+     "unit": "",
+     "help": "Resolution of the AC sweep.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "psrr",
+     "label": "Measure PSRR",
+     "default": "no",
+     "unit": "",
+     "help": "Extra AC run with 1 V AC on the supply and the input AC off: PSRR = differential gain / supply-to-output gain at the start frequency. Needs a supply port.",
+     "choices": [
+      "no",
+      "yes"
+     ],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    }
+   ],
+   "metrics": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "unit": "dB",
+     "when": {}
+    },
+    {
+     "name": "bw3db_hz",
+     "label": "Closed-loop -3 dB bandwidth",
+     "unit": "Hz",
+     "when": {
+      "feedback": [
+       "buffer"
+      ]
+     }
+    },
+    {
+     "name": "peak_db",
+     "label": "Closed-loop peaking (max gain)",
+     "unit": "dB",
+     "when": {
+      "feedback": [
+       "buffer"
+      ]
+     }
+    },
+    {
+     "name": "psrr_db",
+     "label": "PSRR",
+     "unit": "dB",
+     "when": {
+      "psrr": [
+       "yes"
+      ]
+     }
+    }
+   ],
+   "builder": "amp_ac",
+   "preset": {
+    "feedback": "buffer",
+    "input": "differential",
+    "output": "single-ended",
+    "cmrr": "no"
+   }
+  },
+  {
+   "id": "inv_vtc",
+   "label": "Voltage transfer curve",
+   "group": "Inverter / logic",
+   "summary": "DC sweep of the input over the supply range: switching point and output levels.",
+   "slots": [
+    {
+     "id": "input",
+     "label": "Input",
+     "roles": [
+      "input",
+      "input+"
+     ],
+     "required": true,
+     "help": "Single ended, or the positive leg",
+     "when": {}
+    },
+    {
+     "id": "output",
+     "label": "Output",
+     "roles": [
+      "output"
+     ],
+     "required": true,
+     "help": "",
+     "when": {}
+    },
+    {
+     "id": "supply",
+     "label": "Supply",
+     "roles": [
+      "supply"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    },
+    {
+     "id": "ground",
+     "label": "Ground",
+     "roles": [
+      "ground"
+     ],
+     "required": false,
+     "help": "Tied to node 0",
+     "when": {}
+    },
+    {
+     "id": "bias_v",
+     "label": "Voltage bias",
+     "roles": [
+      "bias_v"
+     ],
+     "required": false,
+     "help": "DC voltage (needs a value)",
+     "when": {}
+    },
+    {
+     "id": "bias_i",
+     "label": "Current bias",
+     "roles": [
+      "bias_i"
+     ],
+     "required": false,
+     "help": "DC current into the port",
+     "when": {}
+    },
+    {
+     "id": "enable",
+     "label": "Enable",
+     "roles": [
+      "enable"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    }
+   ],
+   "params": [
+    {
+     "name": "vdd",
+     "label": "Supply",
+     "default": "1.2",
+     "unit": "V",
+     "help": "Voltage on every supply port.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "points",
+     "label": "Sweep points",
+     "default": "120",
+     "unit": "",
+     "help": "Number of input values between 0 and the supply.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    }
+   ],
+   "metrics": [
+    {
+     "name": "vsw",
+     "label": "Switching point (Vout = Vdd/2)",
+     "unit": "V",
+     "when": {}
+    },
+    {
+     "name": "voh",
+     "label": "Output high",
+     "unit": "V",
+     "when": {}
+    },
+    {
+     "name": "vol",
+     "label": "Output low",
+     "unit": "V",
+     "when": {}
+    }
+   ],
+   "builder": "",
+   "preset": {}
+  },
+  {
+   "id": "osc_freq",
+   "label": "Oscillation frequency",
+   "group": "Oscillator",
+   "summary": "Transient run and the frequency of the output. An enable port is pulsed to start it.",
+   "slots": [
+    {
+     "id": "output",
+     "label": "Output",
+     "roles": [
+      "output"
+     ],
+     "required": true,
+     "help": "",
+     "when": {}
+    },
+    {
+     "id": "supply",
+     "label": "Supply",
+     "roles": [
+      "supply"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    },
+    {
+     "id": "ground",
+     "label": "Ground",
+     "roles": [
+      "ground"
+     ],
+     "required": false,
+     "help": "Tied to node 0",
+     "when": {}
+    },
+    {
+     "id": "bias_v",
+     "label": "Voltage bias",
+     "roles": [
+      "bias_v"
+     ],
+     "required": false,
+     "help": "DC voltage (needs a value)",
+     "when": {}
+    },
+    {
+     "id": "bias_i",
+     "label": "Current bias",
+     "roles": [
+      "bias_i"
+     ],
+     "required": false,
+     "help": "DC current into the port",
+     "when": {}
+    },
+    {
+     "id": "enable",
+     "label": "Enable",
+     "roles": [
+      "enable"
+     ],
+     "required": false,
+     "help": "Tied to the supply voltage",
+     "when": {}
+    }
+   ],
+   "params": [
+    {
+     "name": "vdd",
+     "label": "Supply",
+     "default": "1.2",
+     "unit": "V",
+     "help": "Voltage on every supply port.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "cload",
+     "label": "Load capacitance",
+     "default": "100f",
+     "unit": "F",
+     "help": "Capacitor from each output to ground.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "tstop",
+     "label": "Stop time",
+     "default": "100n",
+     "unit": "s",
+     "help": "End of the run; long enough for several cycles.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": false
+    },
+    {
+     "name": "tstep",
+     "label": "Step",
+     "default": "10p",
+     "unit": "s",
+     "help": "Maximum time step; well below the period.",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    },
+    {
+     "name": "skip",
+     "label": "Cycles to skip",
+     "default": "3",
+     "unit": "",
+     "help": "Start-up cycles ignored",
+     "choices": [],
+     "choice_labels": {},
+     "when": {},
+     "advanced": true
+    }
+   ],
+   "metrics": [
+    {
+     "name": "period_s",
+     "label": "Period",
+     "unit": "s",
+     "when": {}
+    },
+    {
+     "name": "freq_hz",
+     "label": "Frequency",
+     "unit": "Hz",
+     "when": {}
+    }
+   ],
+   "builder": "",
+   "preset": {}
+  }
+ ],
+ "_roles": [
+  "supply",
+  "ground",
+  "input",
+  "input+",
+  "input-",
+  "output",
+  "output-",
+  "bias_v",
+  "bias_i",
+  "clock",
+  "enable",
+  "none"
+ ]
+}

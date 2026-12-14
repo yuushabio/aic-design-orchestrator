@@ -1,0 +1,83 @@
+[
+  {
+    "constraint": "PowerPorts",
+    "ports": [
+      "VDD"
+    ],
+    "propagate": true
+  },
+  {
+    "constraint": "GroundPorts",
+    "ports": [
+      "VSS"
+    ],
+    "propagate": true
+  },
+  {
+    "constraint": "GroupBlocks",
+    "instance_name": "X_MP4_MP5",
+    "instances": [
+      "MP4",
+      "MP5"
+    ],
+    "template_name": "SCM_PMOS",
+    "generator": {
+      "name": "MOS",
+      "parameters": null
+    },
+    "constraints": null
+  },
+  {
+    "constraint": "GroupBlocks",
+    "instance_name": "X_MN2_MN3",
+    "instances": [
+      "MN2",
+      "MN3"
+    ],
+    "template_name": "DP_NMOS_B",
+    "generator": {
+      "name": "MOS",
+      "parameters": null
+    },
+    "constraints": null
+  },
+  {
+    "constraint": "GroupBlocks",
+    "instance_name": "X_MN1",
+    "instances": [
+      "MN1"
+    ],
+    "template_name": "NMOS_S",
+    "generator": {
+      "name": "MOS",
+      "parameters": null
+    },
+    "constraints": null
+  },
+  {
+    "constraint": "SymmetricBlocks",
+    "pairs": [
+      [
+        "X_MN2_MN3"
+      ],
+      [
+        "X_MP4_MP5"
+      ]
+    ],
+    "direction": "V"
+  },
+  {
+    "constraint": "SymmetricNets",
+    "net1": "VIN",
+    "net2": "VIP",
+    "pins1": [
+      "X_MN2_MN3/GA",
+      "VIN"
+    ],
+    "pins2": [
+      "X_MN2_MN3/GB",
+      "VIP"
+    ],
+    "direction": "V"
+  }
+]

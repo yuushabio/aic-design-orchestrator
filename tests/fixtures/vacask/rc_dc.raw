@@ -1,0 +1,25 @@
+Title: aicdo sim.run rc_lowpass top=rc
+Date: Tue Nov 24 15:43:54 2026
+Plotname: Operating Point
+Flags: real
+No. Variables: 4
+No. Points: 3               
+Variables:
+	0	dcsweep	notype
+	1	in	notype
+	2	out	notype
+	3	vin:flow(br)	notype
+Values:
+ 0	0.000000000000000e+00
+	0.000000000000000e+00
+	0.000000000000000e+00
+	0.000000000000000e+00
+ 1	5.000000000000000e-01
+	5.000000000000000e-01
+	5.000000000000000e-01
+	0.000000000000000e+00
+ 2	1.000000000000000e+00
+	1.000000000000000e+00
+	1.000000000000000e+00
+	0.000000000000000e+00
+

@@ -1,0 +1,11 @@
+--- immutable.orig	2026-11-08 00:22:55.772296256 +0100
++++ immutable.py	2026-11-08 00:22:55.774390046 +0100
+@@ -50,7 +50,7 @@
+ 
+ import sys
+ import bisect
+-from collections import Hashable, Mapping, Sequence
++from collections.abc import Hashable, Mapping, Sequence
+ 
+ T = TypeVar('T')
+ U = TypeVar('U')

@@ -1,0 +1,16 @@
+/* algorithm / plugin / process / placement-source / backend pickers: Field rows plus their option blocks.
+   Nothing is indented: the options of a picked algorithm are ordinary rows under its select, with a small caption. */
+.picker { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.indent { min-width: 0; }
+.options { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.optionsHead { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); margin: var(--sp-1) 0 0; }
+.reasons { margin: 0; padding-left: 18px; font-size: var(--fs-sm); color: var(--text-dim); }
+.reasons li { overflow-wrap: anywhere; }
+.paramsArea { min-height: 96px; font-family: var(--mono); font-size: var(--fs-sm); }
+/* the template select with its Browse button in one row that wraps in a narrow pane */
+.row { display: flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; min-width: 0; }
+.row > select { flex: 1 1 140px; min-width: 0; max-width: 100%; }
+.row > button { flex: none; }
+.filePath { font-family: var(--mono); overflow-wrap: anywhere; }
+.optionsBar { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+.optionsBar input { flex: 1; min-width: 0; }

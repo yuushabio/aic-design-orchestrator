@@ -1,0 +1,10 @@
+.plot { margin-bottom: var(--gap); }
+.plot figure { margin-bottom: 2px; }
+.axes { font-size: var(--fs-sm); color: var(--text-dim); margin-bottom: 6px; }
+.axes summary { cursor: pointer; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 4px 0; }
+.bode { margin-bottom: var(--gap); }
+.bode figure { margin-bottom: 0; }
+.bode .plot { margin-bottom: 0; }
+.opts { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.note { color: var(--text-dim); font-size: var(--fs-sm); }

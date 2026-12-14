@@ -1,0 +1,17 @@
+--- cbag-CMake.orig	2026-11-08 00:01:22.072684015 +0100
++++ CMakeLists.txt	2026-11-08 00:01:50.662805860 +0100
+@@ -87,7 +87,7 @@
+ include(GNUInstallDirs)
+ 
+ # Include Boost as an imported target
+-set(Boost_USE_STATIC_LIBS ON)
++set(Boost_USE_STATIC_LIBS OFF)
+ find_package(Boost REQUIRED)
+ 
+ # Include fmt library
+@@ -266,4 +266,4 @@
+ add_subdirectory(util EXCLUDE_FROM_ALL)
+ 
+ # add tests binaries
+-add_subdirectory(tests EXCLUDE_FROM_ALL)
++# add_subdirectory(tests EXCLUDE_FROM_ALL)  # tests dir is not in the public repo

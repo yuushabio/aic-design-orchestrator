@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pre-fills the "s: general updates DD.MM.YY.<n>" header when the message does not start with
+# "s:" or "p:" (s and p are the machines committing). n continues the day's count across both:
+# n = (number of today's commits whose subject starts with p:DD.MM.YY. or s: general updates DD.MM.YY.) + 1
+MSG_FILE="$1"
+SOURCE="$2"
+case "$SOURCE" in merge|squash) exit 0 ;; esac
+first=$(grep -v '^#' "$MSG_FILE" | sed -n '1p')
+case "$first" in p:*|s:*) exit 0 ;; esac
+today=$(date +%d.%m.%y)
+count=$(git log --format=%s 2>/dev/null | grep -cE "^(p:|s: general updates )${today}\." || true)
+n=$((count + 1))
+tmp=$(mktemp)
+{ printf 's: general updates %s.%s\n' "$today" "$n"; cat "$MSG_FILE"; } > "$tmp"
+cat "$tmp" > "$MSG_FILE"
+rm -f "$tmp"

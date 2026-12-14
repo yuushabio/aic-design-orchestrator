@@ -1,0 +1,40 @@
+.panel { width: 280px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 0; padding: 8px 10px 12px; overflow: auto; border-left: 1px solid var(--border); background: var(--surface); font-size: var(--fs-sm); }
+.section { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+/* a clear separator between sections; the first one sits at the top */
+.section + .section { border-top: 1px solid var(--border); }
+.section:first-child { padding-top: 2px; }
+.section h5 { margin: 0 0 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.title { font-weight: 600; font-family: var(--mono); overflow-wrap: anywhere; }
+.row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.row label { flex: none; width: 52px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row input, .row select { flex: 1 1 0; min-width: 0; font: 12px var(--mono); padding: 2px 5px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.buttons button { padding: 2px 7px; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: 3px; }
+.palette { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; }
+.palette button { padding: 2px 7px; font-size: var(--fs-sm); white-space: nowrap; }
+.palette select { min-width: 0; width: 100%; font: 11px var(--mono); padding: 1px 3px; }
+.muted { color: var(--text-dim); }
+.pins { margin: 0; padding-left: 16px; font-family: var(--mono); font-size: var(--fs-xs); color: var(--text-dim); max-height: 90px; overflow: auto; }
+.err { color: var(--err); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.danger { color: var(--err); }
+.terms { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.term { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--fs-xs); }
+.link { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.iconBtn { padding: 1px 4px; font-size: var(--fs-xs); display: inline-flex; align-items: center; flex: none; }
+.netList { display: flex; flex-direction: column; gap: 1px; max-height: 120px; overflow: auto; border: 1px solid var(--border); border-radius: 3px; padding: 2px; }
+.netItem { display: flex; justify-content: space-between; gap: 6px; align-items: center; border: none; background: none; padding: 1px 5px; font: 11px var(--mono); text-align: left; cursor: pointer; }
+.netItem .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.netOn { background: var(--accent-soft, rgba(80, 120, 220, 0.18)); font-weight: 600; }
+.netEdit { display: flex; flex-direction: column; gap: 6px; padding: 8px; margin-top: 4px; border: 1px solid var(--border); border-radius: 3px; }
+.check { display: inline-flex; align-items: center; gap: 4px; flex: none; width: auto !important; }
+.check input { flex: none !important; }
+.spaced { margin-top: 6px; }
+/* the Terminals fold aligns with the other device fields; the terminal rows under it are indented, read-only (nets are changed in Nets or on the canvas) */
+.termsBox { display: flex; flex-direction: column; gap: 4px; }
+.termsBox .terms { margin-left: 14px; padding-left: 8px; border-left: 2px solid var(--border); }
+.fold { align-self: flex-start; display: inline-flex; align-items: center; gap: 3px; background: none; border: none; padding: 0; color: var(--text-dim); font: inherit; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
+.termsBox .row { font-family: var(--mono); font-size: var(--fs-xs); }
+.termsBox .row label { width: 28px; }
+.unconn { color: var(--warn, #c2680a); font-style: italic; }
+.warn { display: flex; gap: 6px; align-items: flex-start; padding: 5px 7px; border: 1px solid var(--warn, #c2680a); border-radius: 3px; color: var(--warn, #c2680a); font-size: var(--fs-xs); }
+.warn svg { flex: none; margin-top: 1px; }

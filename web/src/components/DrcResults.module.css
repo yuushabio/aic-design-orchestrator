@@ -1,0 +1,15 @@
+.bar { display: flex; align-items: center; gap: var(--sp-2); }
+.filter { flex: 1; min-width: 0; }
+.pos { font-size: var(--fs-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); max-height: 360px; overflow: auto; }
+.rule { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: 2px var(--sp-2) var(--sp-1); min-width: 0; }
+.ruleHead { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; }
+.ruleName { font-family: var(--font-mono, ui-monospace, monospace); }
+.count { margin-left: auto; padding: 0 7px; border-radius: var(--r-pill); background: var(--err-bg, var(--surface-3)); color: var(--err); font-size: var(--fs-sm); font-weight: 600; }
+.limit { font-size: var(--fs-sm); color: var(--text-dim); font-weight: 400; white-space: nowrap; }
+.ruleText { font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.35; padding-left: 20px; overflow-wrap: anywhere; }
+.items { display: flex; flex-direction: column; gap: 1px; margin-top: var(--sp-1); max-height: 180px; overflow: auto; }
+.item { display: flex; gap: var(--sp-2); align-items: baseline; justify-content: flex-start; min-height: 24px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-sm, 4px); background: transparent; color: var(--text); font-size: var(--fs-sm); text-align: left; }
+.item:hover { background: var(--surface-2); }
+.item.on { background: var(--accent-bg); color: var(--accent); }
+.size { margin-left: auto; color: var(--text-dim); white-space: nowrap; }

@@ -1,0 +1,7 @@
+.splitter { width: 8px; cursor: col-resize; display: flex; justify-content: center; align-items: stretch; touch-action: none; user-select: none; border-radius: 3px; }
+.grip { width: 2px; background: var(--border); border-radius: 1px; }
+.splitter:hover .grip, .splitter:focus-visible .grip { background: var(--accent); width: 3px; }
+.splitter:focus-visible { outline: none; }
+.horizontal { width: auto; height: 8px; cursor: row-resize; flex-direction: column; }
+.horizontal .grip { width: auto; height: 2px; }
+.horizontal:hover .grip, .horizontal:focus-visible .grip { width: auto; height: 3px; }

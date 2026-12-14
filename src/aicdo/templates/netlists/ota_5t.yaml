@@ -1,0 +1,23 @@
+id: ota_5t
+name: 5T OTA
+category: amplifier
+description: >-
+  Five-transistor operational transconductance amplifier: NMOS differential pair, PMOS current
+  mirror load and an NMOS tail source. Bias vb comes from outside (a diode-connected NMOS fed by
+  a reference current).
+top: ota_5t
+ports:
+  - {name: inp, role: input}
+  - {name: inn, role: input}
+  - {name: out, role: output}
+  - {name: vb, role: bias}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: amp_open
+testbench_roles: {inp: input+, inn: input-, out: output, vb: bias_v, VDD: supply, VSS: ground}
+testbench_bias: {vb: "0.6"}
+testbench_params: {input: differential, output: single-ended}
+testbench_note: >-
+  Differential input (inp/inn), single-ended output: inp is the non-inverting input. A DC servo from out
+  to inn sets the operating point.

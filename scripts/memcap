@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run a command inside the shared user slice "aicdo-cap.slice", capped at 12 GB total RAM
+# (all concurrent capped runs together), swap disabled, so EDA tools (ALIGN!) can't OOM the host.
+#   scripts/memcap make test
+#   MEMCAP=8G scripts/memcap schematic2layout.py ...   (per-run cap inside the shared one)
+set -e
+systemctl --user set-property --runtime aicdo-cap.slice MemoryMax=12G MemorySwapMax=0 >/dev/null 2>&1 || true
+exec systemd-run --user --scope --quiet --slice=aicdo-cap.slice \
+  -p MemoryMax="${MEMCAP:-12G}" -p MemorySwapMax=0 -- "$@"

@@ -1,0 +1,32 @@
+# IHP SG13G2 layer map for BAG3 (AICDO). Format: layer purpose gds_layer gds_datatype.
+# GDS numbers from libs.tech/klayout/tech/drc/rule_decks/layers_def.drc and sg13g2.map.
+# BAG draws pin shapes and their text labels on the pin purpose: both go to datatype 25, where
+# the IHP KLayout LVS reads net labels (layers_definitions.lvs: labels(8, 25)).
+Activ drawing 1 0
+Passiv drawing 9 0
+GatPoly drawing 5 0
+Cont drawing 6 0
+nSD drawing 7 0
+pSD drawing 14 0
+NWell drawing 31 0
+ThickGateOx drawing 44 0
+Metal1 drawing 8 0
+Metal1 pin 8 25
+Via1 drawing 19 0
+Metal2 drawing 10 0
+Metal2 pin 10 25
+Via2 drawing 29 0
+Metal3 drawing 30 0
+Metal3 pin 30 25
+Via3 drawing 49 0
+Metal4 drawing 50 0
+Metal4 pin 50 25
+Via4 drawing 66 0
+Metal5 drawing 67 0
+Metal5 pin 67 25
+TopVia1 drawing 125 0
+TopMetal1 drawing 126 0
+TopMetal1 pin 126 25
+TopVia2 drawing 133 0
+TopMetal2 drawing 134 0
+TopMetal2 pin 134 25

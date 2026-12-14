@@ -1,0 +1,443 @@
+{
+ "ok": true,
+ "lines": [
+  {
+   "kind": "in",
+   "text": "sim"
+  },
+  {
+   "kind": "plain",
+   "text": "metric          before"
+  },
+  {
+   "kind": "plain",
+   "text": "gain_db         31.27"
+  },
+  {
+   "kind": "plain",
+   "text": "ugb_hz          1.808e+07"
+  },
+  {
+   "kind": "plain",
+   "text": "pm_deg          51.29"
+  },
+  {
+   "kind": "plain",
+   "text": "noise_in_uvrms  257.3"
+  },
+  {
+   "kind": "plain",
+   "text": "power_uw        16.09"
+  },
+  {
+   "kind": "plain",
+   "text": "vout_v          0.5973"
+  },
+  {
+   "kind": "ok",
+   "text": "done (tt)"
+  }
+ ],
+ "files": [],
+ "results": [
+  {
+   "command": "sim",
+   "check": "sim",
+   "on": "server",
+   "cell": "aicdo_t_ota5",
+   "dut": "aicdo_t_ota5",
+   "process": "ihpSG13G2",
+   "kind": "amp_ota_single_ended",
+   "corner": "tt",
+   "pre_layout": true,
+   "post_layout": false,
+   "pre": {
+    "status": "completed",
+    "backend": "ngspice",
+    "stage": "pre",
+    "testbench": "tb_amp_ota_single_ended_aicdo_t_ota5",
+    "dut": "aicdo_t_ota5",
+    "corner": "tt",
+    "values": {
+     "v(out)": 0.597252,
+     "power": 1.60857e-05,
+     "a0_db": 31.27335,
+     "ph0": -5.864711e-05,
+     "ugb": 18082730.0,
+     "ph_ugb": -128.7123,
+     "inoise_total": 0.0002572998,
+     "onoise_total": 0.002513113
+    },
+    "metrics": {
+     "gain_db": 31.27335,
+     "ugb_hz": 18082730.0,
+     "pm_deg": 51.287758647109996,
+     "noise_in_uvrms": 257.2998,
+     "power_uw": 16.0857,
+     "vout_v": 0.597252
+    },
+    "failed": [],
+    "errors": [],
+    "warnings": [],
+    "runtime_s": 0.11595010757446289,
+    "returncode": 0,
+    "tool_version": "",
+    "message": ""
+   },
+   "waves": {
+    "pre": [
+     {
+      "id": "op1",
+      "kind": "op",
+      "title": "Operating Point",
+      "table": [
+       {
+        "name": "v(xdut.gate_p)",
+        "unit": "V",
+        "value": 0.50022
+       },
+       {
+        "name": "v(inn)",
+        "unit": "V",
+        "value": 0.59725
+       },
+       {
+        "name": "v(inp)",
+        "unit": "V",
+        "value": 0.6
+       },
+       {
+        "name": "i(l_fb)",
+        "unit": "A",
+        "value": 6.3169e-12
+       },
+       {
+        "name": "v(n_iref)",
+        "unit": "V",
+        "value": 0.7565
+       },
+       {
+        "name": "v(out)",
+        "unit": "V",
+        "value": 0.59725
+       },
+       {
+        "name": "power",
+        "unit": "",
+        "value": 1.6086e-05
+       },
+       {
+        "name": "i(v_dd)",
+        "unit": "A",
+        "value": -1.3405e-05
+       },
+       {
+        "name": "i(v_id)",
+        "unit": "A",
+        "value": -6.5197e-12
+       },
+       {
+        "name": "v(vdd)",
+        "unit": "V",
+        "value": 1.2
+       },
+       {
+        "name": "v(xdut.tail)",
+        "unit": "V",
+        "value": 0.20984
+       }
+      ]
+     },
+     {
+      "id": "ac1",
+      "kind": "ac",
+      "title": "AC Analysis",
+      "x": {
+       "name": "frequency",
+       "unit": "Hz",
+       "log": true,
+       "values": [
+        1.0,
+        1.0593,
+        1.122,
+        1.1885,
+        1.2589
+       ]
+      },
+      "signals": [
+       {
+        "name": "a0_db",
+        "unit": "",
+        "y": [
+         31.273,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "name": "gdb",
+        "unit": "dB",
+        "y": [
+         31.273,
+         31.273,
+         31.273,
+         31.273,
+         31.273
+        ]
+       },
+       {
+        "name": "gph",
+        "unit": "",
+        "y": [
+         -5.8647e-05,
+         -6.4234e-05,
+         -7.0035e-05,
+         -7.6067e-05,
+         -8.2351e-05
+        ]
+       },
+       {
+        "name": "v(gv)",
+        "unit": "V",
+        "db": [
+         31.273,
+         31.273,
+         31.273,
+         31.273,
+         31.273
+        ],
+        "phase": [
+         -5.8647e-05,
+         -6.4234e-05,
+         -7.0035e-05,
+         -7.6067e-05,
+         -8.2351e-05
+        ]
+       },
+       {
+        "name": "v(inn)",
+        "unit": "V",
+        "db": [
+         -462.11,
+         -462.62,
+         -463.12,
+         -463.63,
+         -464.13
+        ],
+        "phase": [
+         -96.142,
+         -95.726,
+         -95.33,
+         -94.95,
+         -94.586
+        ]
+       },
+       {
+        "name": "v(inp)",
+        "unit": "V",
+        "y": [
+         1.0,
+         1.0,
+         1.0,
+         1.0,
+         1.0
+        ]
+       },
+       {
+        "name": "i(l_fb)",
+        "unit": "A",
+        "db": [
+         -224.69,
+         -225.19,
+         -225.69,
+         -226.19,
+         -226.69
+        ],
+        "phase": [
+         -90.0,
+         -90.0,
+         -90.0,
+         -90.0,
+         -90.0
+        ]
+       },
+       {
+        "name": "v(n_iref)",
+        "unit": "V",
+        "db": [
+         -111.45,
+         -111.45,
+         -111.45,
+         -111.45,
+         -111.45
+        ],
+        "phase": [
+         0.027674,
+         0.029313,
+         0.031049,
+         0.032888,
+         0.034836
+        ]
+       },
+       {
+        "name": "v(out)",
+        "unit": "V",
+        "db": [
+         31.273,
+         31.273,
+         31.273,
+         31.273,
+         31.273
+        ],
+        "phase": [
+         -5.8647e-05,
+         -6.4234e-05,
+         -7.0035e-05,
+         -7.6067e-05,
+         -8.2351e-05
+        ]
+       },
+       {
+        "name": "ph0",
+        "unit": "",
+        "y": [
+         -5.8647e-05,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "name": "ph_ugb",
+        "unit": "",
+        "y": [
+         -128.71,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "name": "ugb",
+        "unit": "",
+        "y": [
+         18083000.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "name": "i(v_dd)",
+        "unit": "A",
+        "db": [
+         -102.57,
+         -102.57,
+         -102.57,
+         -102.57,
+         -102.57
+        ],
+        "phase": [
+         -180.0,
+         -180.0,
+         -180.0,
+         -180.0,
+         -180.0
+        ]
+       },
+       {
+        "name": "i(v_id)",
+        "unit": "A",
+        "db": [
+         -212.32,
+         -212.32,
+         -212.32,
+         -212.32,
+         -212.32
+        ],
+        "phase": [
+         -179.55,
+         -179.52,
+         -179.5,
+         -179.47,
+         -179.44
+        ]
+       },
+       {
+        "name": "v(vdd)",
+        "unit": "V",
+        "y": [
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "name": "v(xdut.gate_p)",
+        "unit": "V",
+        "db": [
+         -6.3254,
+         -6.3254,
+         -6.3254,
+         -6.3254,
+         -6.3254
+        ],
+        "phase": [
+         -180.0,
+         -180.0,
+         -180.0,
+         -180.0,
+         -180.0
+        ]
+       },
+       {
+        "name": "v(xdut.tail)",
+        "unit": "V",
+        "db": [
+         -3.6818,
+         -3.6818,
+         -3.6818,
+         -3.6818,
+         -3.6818
+        ],
+        "phase": [
+         -2.8965e-05,
+         -3.1716e-05,
+         -3.4573e-05,
+         -3.7544e-05,
+         -4.064e-05
+        ]
+       }
+      ]
+     },
+     {
+      "id": "noise2",
+      "kind": "noise_total",
+      "title": "Integrated Noise",
+      "table": [
+       {
+        "name": "v(onoise_total)",
+        "unit": "V",
+        "value": 0.0025131
+       },
+       {
+        "name": "v(inoise_total)",
+        "unit": "V",
+        "value": 0.0002573
+       }
+      ]
+     }
+    ],
+    "post": []
+   }
+  }
+ ],
+ "output": ""
+}

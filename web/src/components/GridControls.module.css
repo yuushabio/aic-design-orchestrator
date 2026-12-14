@@ -1,0 +1,5 @@
+/* wraps like the toolbar it sits in, so a narrow pane never clips the grid controls */
+.controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.controls select { padding: 3px 6px; font-size: var(--fs-sm); }
+.major { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-dim); }
+.major input { margin: 0; }

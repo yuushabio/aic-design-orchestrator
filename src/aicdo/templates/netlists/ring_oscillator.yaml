@@ -1,0 +1,17 @@
+id: ring_oscillator
+name: Ring oscillator
+category: hierarchical
+description: >-
+  Five-stage ring oscillator with an enable input: a nand2 and four inv instances. Release en
+  from low to high to start it, no initial condition is needed. The subcircuits inv and nand2
+  can be supplied as abstract blocks.
+top: ring_oscillator
+uses: [inverter, nand2]
+ports:
+  - {name: en, role: input}
+  - {name: out, role: output}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: osc_freq
+testbench_roles: {en: enable, out: output, VDD: supply, VSS: ground}

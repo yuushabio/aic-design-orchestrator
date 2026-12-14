@@ -1,0 +1,18 @@
+ALIGN PDK abstraction for SKY130A (aicdo fork)
+==============================================
+
+Source
+------
+This directory is a copy of the `SKY130_PDK/` directory of ALIGN-pdk-sky130
+(https://github.com/ALIGN-analoglayout/ALIGN-pdk-sky130, local checkout
+~/Workspace/tools/ALIGN-pdk-sky130), BSD-3-Clause, Copyright (c) 2021 ALIGN-analoglayout. The
+licence is kept unchanged in `LICENSE`; the original file headers are kept as they were. The
+IHP SG13G2 fork next to it (`../IHP_SG13G2/`) was adapted from this same abstraction.
+
+Changes made in this fork
+-------------------------
+None to the generator or `layers.json` (the abstraction is used as shipped). Only the compiled
+`__pycache__` and the examples were left out. The aicdo ALIGN backend adds, around it
+(`backends/align/ihp.py`, `SKY130_RULES`): resolution by design PDK, micrometre -> metre
+rewriting of `w` / `l`, the width check (210 nm fin pitch, 2..12 fins, even `nf`) and the opt-in
+width quantizer. See `docs/backends/align.md` and `docs/pdks.md` for what was verified.

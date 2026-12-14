@@ -1,0 +1,18 @@
+id: inv_chain
+name: Inverter chain buffer
+category: hierarchical
+description: >-
+  A buffer of four inv instances. The subcircuit inv can be laid out on its own (for example with
+  the BAG inv_analog template) and used as an abstract block of this top circuit, which another
+  backend then places and routes.
+top: inv_chain
+uses: [inverter]
+ports:
+  - {name: in, role: input}
+  - {name: out, role: output}
+  - {name: VDD, role: supply}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: inv_tran
+testbench_roles: {in: input, out: output, VDD: supply, VSS: ground}
+testbench_params: {inverting: non-inverting}

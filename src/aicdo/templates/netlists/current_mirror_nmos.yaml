@@ -1,0 +1,15 @@
+id: current_mirror_nmos
+name: NMOS current mirror
+category: bias
+description: >-
+  Two matched NMOS devices, the first diode connected: the current pushed into iin is copied
+  into iout (1:1). Long channel for a high output resistance.
+top: current_mirror_nmos
+ports:
+  - {name: iin, role: input}
+  - {name: iout, role: output}
+  - {name: VSS, role: ground}
+pdks: [ihp-sg13g2, sky130A]
+testbench: mirror_iv
+testbench_roles: {iin: bias_i, iout: output, VSS: ground}
+testbench_bias: {iin: "10u"}
