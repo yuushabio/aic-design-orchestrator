@@ -16,6 +16,8 @@ vi.mock("../store/settings", () => ({
 
 import { SimRunCards, runTestbench } from "../components/SimRunCards";
 import { resetTestbenchKinds } from "../lib/tbKinds";
+import { useBackendTitles } from "../lib/backendTitle";
+import { when } from "../lib/simSource";
 
 const job = (id: string, over: Partial<Job> = {}, measures: Record<string, number | string> = { gain_db: 42.123, ugbw_hz: 2.5e8, pm_deg: 61 }): Job => ({
   id, op: "sim.run", backend: "ngspice", state: "succeeded", run_dir: "/r", events: [], error: null, created_at: "2026-11-20T10:15:00", started_at: null, finished_at: null,
@@ -103,6 +105,54 @@ describe("simulation result cards", () => {
     // a third tick drops the oldest pick
     await userEvent.click(screen.getByLabelText("compare run 5"));
     expect(screen.getByLabelText("compare run 7")).not.toBeChecked();
+  });
+
+  describe("comparison names", () => {
+    const src = (p: string) => ({ netlist_path: p, testbench: { kind: "amp_open", targets: {} } });
+    const compare = async (a: Job, b: Job) => {
+      render(<SimRunCards design="d" jobs={[a, b]} />);
+      await screen.findByRole("article", { name: `run ${a.id}` });
+      await userEvent.click(screen.getByLabelText(`compare run ${a.id}`));
+      await userEvent.click(screen.getByLabelText(`compare run ${b.id}`));
+      const cmp = await screen.findByRole("article", { name: "comparison" });
+      return { cmp, heads: within(within(cmp).getByRole("table", { name: "comparison table" })).getAllByRole("columnheader") };
+    };
+    beforeEach(() => { useBackendTitles.setState({ titles: { ngspice: "ngspice", vacask: "VACASK" } }); });
+    afterEach(() => { useBackendTitles.setState({ titles: {} }); });
+
+    it("names different backends by title and source, ids only in tooltips", async () => {
+      const { cmp, heads } = await compare(job("00012-c981a8", { request: src("/d/ota_5t.sp") }), job("00013-e70c2b", { backend: "vacask", request: src("/d/ota_5t.sp") }));
+      expect(cmp).toHaveTextContent("Comparisonngspice against VACASK");
+      expect(heads[1]).toHaveTextContent(/^ngspice \(ota_5t\.sp\)$/);
+      expect(heads[2]).toHaveTextContent(/^VACASK \(ota_5t\.sp\)$/);
+      expect(cmp).not.toHaveTextContent("00012");
+      expect(cmp.querySelector("[title*='00012-c981a8']")).not.toBeNull();
+      expect(within(cmp).getByText("VACASK", { selector: "span" })).toHaveAttribute("title", expect.stringContaining("00013-e70c2b"));
+      expect(heads[1]).toHaveAttribute("title", expect.stringContaining("00012-c981a8"));
+      expect(heads[2]).toHaveAttribute("title", expect.stringContaining("00013-e70c2b"));
+    });
+
+    it("same backend, different sources: the source tells them apart", async () => {
+      const { cmp, heads } = await compare(job("1", { request: src("/d/a.sp") }), job("2", { request: src("/d/b.sp") }));
+      expect(cmp).toHaveTextContent("Comparisonngspice (a.sp) against ngspice (b.sp)");
+      expect(heads[1]).toHaveTextContent(/^ngspice \(a\.sp\)$/);
+      expect(heads[2]).toHaveTextContent(/^ngspice \(b\.sp\)$/);
+    });
+
+    it("same backend and source: the run time tells them apart", async () => {
+      const { cmp, heads } = await compare(job("1", { created_at: "2026-11-20T10:15:00" }), job("2", { created_at: "2026-11-20T11:30:00" }));
+      const t1 = when("2026-11-20T10:15:00"), t2 = when("2026-11-20T11:30:00");
+      expect(cmp).toHaveTextContent(`Comparisonngspice (${t1}) against ngspice (${t2})`);
+      expect(heads[1]).toHaveTextContent(`ngspice (netlist, ${t1})`);
+      expect(heads[2]).toHaveTextContent(`ngspice (netlist, ${t2})`);
+    });
+
+    it("identical times fall back to the run ids", async () => {
+      const { cmp, heads } = await compare(job("run-a"), job("run-b"));
+      expect(cmp).toHaveTextContent("Comparisonngspice (run-a) against ngspice (run-b)");
+      expect(heads[1]).toHaveTextContent("ngspice (netlist, run-a)");
+      expect(heads[2]).toHaveTextContent("ngspice (netlist, run-b)");
+    });
   });
 
   it("removes one run, and all of them after a confirmation", async () => {

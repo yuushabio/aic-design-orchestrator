@@ -4,7 +4,7 @@ import type { Testbenches } from "../api/sim";
 import type { ArtifactFile, Job } from "../api/types";
 import { describeError } from "../lib/consoleLog";
 import { metricTable } from "../lib/simMetrics";
-import { runLabel, runSource } from "../lib/simSource";
+import { compareNames, runLabel, runSource, when } from "../lib/simSource";
 import { meetsTarget } from "../lib/simTargets";
 import { loadTestbenchKinds } from "../lib/tbKinds";
 import { api } from "../store/settings";
@@ -24,11 +24,6 @@ export function runTestbench(job: Pick<Job, "request">): { kind: string; targets
   const targets = o.targets && typeof o.targets === "object" ? Object.fromEntries(Object.entries(o.targets as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {};
   return { kind: typeof o.kind === "string" ? o.kind : "", targets };
 }
-
-const when = (iso: string): string => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: "short", timeStyle: "medium" });
-};
 
 /** Waveforms of one run: fetched when the card is opened (the CSV links need the run's artifacts). */
 function Plots({ job, design, others }: { job: Job; design: string; others: Job[] }) {
@@ -156,6 +151,7 @@ export function SimRunCards({ design, jobs, selectedId, onChanged }: {
 
   if (jobs.length === 0) return <Empty>No simulation yet. Set up the testbench and press Run stage.</Empty>;
   const compared = a && b ? metricTable([{ measures: measuresOf(a) }, { measures: measuresOf(b) }]) : [];
+  const names = a && b ? compareNames(a, b) : [];
   return (
     <div className={css["cards"]} data-testid="sim-cards">
       <div className={css["cardsBar"]}>
@@ -171,9 +167,9 @@ export function SimRunCards({ design, jobs, selectedId, onChanged }: {
       {err && <div className={ui["error"]} role="alert">{err}</div>}
       {a && b && (
         <article className={css["rcard"]} aria-label="comparison">
-          <div className={css["rhead"]}><span className={css["rtitle"]}>Comparison</span><span className={css["rmeta"]}>{a.id} against {b.id}</span></div>
+          <div className={css["rhead"]}><span className={css["rtitle"]}>Comparison</span><span className={css["rmeta"]}><span title={runLabel(a)}>{names[0]!.name}</span> against <span title={runLabel(b)}>{names[1]!.name}</span></span></div>
           <table aria-label="comparison table" className={css["rtable"]}>
-            <thead><tr><th>Metric</th><th title={runLabel(a)}>{a.id} ({runSource(a)})</th><th title={runLabel(b)}>{b.id} ({runSource(b)})</th><th>Change</th></tr></thead>
+            <thead><tr><th>Metric</th><th title={runLabel(a)}>{names[0]!.header}</th><th title={runLabel(b)}>{names[1]!.header}</th><th>Change</th></tr></thead>
             <tbody>{compared.map((r) => (
               <tr key={r.name}><td title={r.name}>{r.label}</td><td className={css["num"]}>{r.values[0] || "-"}</td><td className={css["num"]}>{r.values[1] || "-"}</td><td className={css["num"]}>{r.delta || "-"}</td></tr>
             ))}</tbody>

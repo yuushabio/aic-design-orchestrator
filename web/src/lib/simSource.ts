@@ -74,3 +74,34 @@ export function runSource(job: Pick<Job, "request">): string {
 export function runLabel(job: Pick<Job, "id" | "request" | "backend">): string {
   return `${runSource(job)} · ${job.backend} · ${job.id}`;
 }
+
+/** A run's creation time as the cards show it (the raw text when it is not a date). */
+export const when = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: "short", timeStyle: "medium" });
+};
+
+/**
+ * Names of two compared runs. `name` is the backend title; `header` is the title and the source. When the titles are
+ * equal, the name gains the source (if the sources differ), else the run's time, else its id; when the sources are
+ * equal too, the header gains that time or id (the source is never shown twice).
+ */
+export function compareNames(
+  a: Pick<Job, "id" | "request" | "backend" | "created_at">,
+  b: Pick<Job, "id" | "request" | "backend" | "created_at">,
+  titles?: Record<string, string>,
+): { name: string; header: string }[] {
+  const runs = [a, b];
+  const title = runs.map((j) => backendTitle(j.backend, titles));
+  const src = runs.map(runSource);
+  const sameTitle = title[0] === title[1];
+  const sameSource = src[0] === src[1];
+  const times = runs.map((j) => when(j.created_at));
+  const extra = runs.map((j, i) => (times[0] !== times[1] ? times[i]! : j.id));
+  return runs.map((_, i) => {
+    const t = title[i]!;
+    if (!sameTitle) return { name: t, header: `${t} (${src[i]})` };
+    if (!sameSource) return { name: `${t} (${src[i]})`, header: `${t} (${src[i]})` };
+    return { name: `${t} (${extra[i]})`, header: `${t} (${src[i]}, ${extra[i]})` };
+  });
+}
