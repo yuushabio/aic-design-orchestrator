@@ -378,3 +378,14 @@ async def test_apply_result_keeps_the_viewable_gds(
     gds, cell = await resolve_gds(None, design)  # type: ignore[arg-type]
     assert Path(gds).name == gds_name
     assert cell == (layout.get("preview_cell") or "ota")
+
+
+def test_layout_cell_of_follows_the_path_used() -> None:
+    from aicdo.core.stages import layout_cell_of
+
+    run = {"kind": "native", "cell": "ota_5t", "backend": "magical", "run_dir": "/r",
+           "preview_path": "/r/devices_preview.gds"}  # fmt: skip
+    assert layout_cell_of(LayoutRef(**run, preview_cell="ota_5t_devices")) == "ota_5t_devices"
+    assert layout_cell_of(LayoutRef(**run)) == "ota_5t"
+    gds = LayoutRef(kind="gds", path="/x.gds", cell="TOP", preview_cell="OTHER")
+    assert layout_cell_of(gds) == "TOP"

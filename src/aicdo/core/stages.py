@@ -957,6 +957,13 @@ def layout_path_of(ref: LayoutRef) -> str | None:
     return ref.preview_path  # run directories: their GDS preview, if any
 
 
+def layout_cell_of(ref: LayoutRef) -> str | None:
+    """The top cell inside the file `layout_path_of` names (a run's preview has its own top)."""
+    if ref.kind in ("gds", "session"):
+        return ref.cell
+    return ref.preview_cell or ref.cell
+
+
 _SUBCKT_DEF = re.compile(r"^\s*\.subckt\s+(\S+)", re.IGNORECASE | re.MULTILINE)
 
 
@@ -1165,7 +1172,7 @@ def build_request(
     if ref is not None and "layout" in action.reads:
         fill("layout", ref.model_dump(mode="json", exclude_none=True))
         fill("layout_path", layout_path_of(ref))
-        fill("cell", ref.cell)
+        fill("cell", layout_cell_of(ref))
     # an empty `abstracts` (a form's default) is not a choice: the design's blocks are the input
     if design.abstracts and "abstracts" in fields and not req.get("abstracts"):
         req["abstracts"] = [
