@@ -32,11 +32,16 @@ export type PlotState = {
   assign: Record<string, number>;
   /** Manual axis settings by plot id. */
   axes: Record<string, AxisState>;
-  /** Colour overrides: palette index (0-based) by colour key (see `colorKey`). */
+  /** Colour overrides: palette index (0-based) by signal key (see `sigKey`); the magnitude and the phase of a node are independent. */
   colors: Record<string, number>;
+  /** Random seed of the default colours, drawn once per design and testbench class (0 = not drawn yet). */
+  seed: number;
 };
 
-export const defaultPlotState: PlotState = { analysis: "all", layout: "auto", bode: false, showHidden: false, plots: 2, assign: {}, axes: {}, colors: {} };
+export const defaultPlotState: PlotState = { analysis: "all", layout: "auto", bode: false, showHidden: false, plots: 2, assign: {}, axes: {}, colors: {}, seed: 0 };
+
+/** A new random colour seed (a positive 32-bit integer). */
+export const newSeed = (): number => 1 + Math.floor(Math.random() * 0x7ffffffe);
 
 /** A trace of the results (the legend name may carry the overlay tag) and the signal it is of (same across runs). */
 export type PT = { t: Trace; sig: string };
@@ -44,24 +49,32 @@ export type PT = { t: Trace; sig: string };
 /** Identity of a signal: the recorded vector, independent of the run (so it survives a new run). */
 export const sigKey = (t: Trace): string => `${t.analysis}|${t.name}`;
 
-/** Colour identity of a signal: the node or branch (so the magnitude and the phase of one node share it). */
-export const colorKey = (t: Trace): string => `${t.analysis}|${nodeOf(t.name)}`;
-
 export const PALETTE_SIZE = 12;
 /** Dash pattern of the n-th run drawn in one plot (the first is solid). */
 export const RUN_DASHES: readonly string[] = ["", "7 4", "2 3", "9 3 2 3"];
 
+/** The palette indices in a deterministic random order for a seed (Fisher-Yates over a mulberry32 stream). */
+export function shuffledPalette(seed: number): number[] {
+  const order = Array.from({ length: PALETTE_SIZE }, (_, i) => i);
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
+  return order;
+}
+
 /**
- * The palette index of each signal (by colour key) of a result: assigned once, in the order of the plots (outputs first, then
- * inputs, supplies, others; first appearance within a role), independent of the layout, the filter and of what is hidden.
+ * The palette index of each signal (by `sigKey`; every recorded vector has its own, the same signal of overlaid runs shares it) of
+ * a result. The seed shuffles the palette; the indices are handed out in the order of the plots (outputs first, then inputs,
+ * supplies, others; first appearance within a role), independent of the layout, the filter and of what is hidden, so signals
+ * differ until the palette is used up. Overrides of keys that are not signals of the result (e.g. old node keys) are ignored.
  */
-export function assignColors(pts: readonly PT[], info: Map<string, SigInfo>, overrides: Record<string, number> = {}): Map<string, number> {
+export function assignColors(pts: readonly PT[], info: Map<string, SigInfo>, overrides: Record<string, number> = {}, seed = 0): Map<string, number> {
+  const order = shuffledPalette(seed);
   const rank = (p: PT) => ROLE_RANK[info.get(p.sig)?.role ?? roleOf(p.t.name)];
   const wave = pts.filter((p) => p.t.analysis !== "op").map((p, i) => [p, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]);
   const out = new Map<string, number>();
   for (const [p] of wave) {
-    const k = colorKey(p.t);
-    if (!out.has(k)) out.set(k, out.size % PALETTE_SIZE);
+    if (!out.has(p.sig)) out.set(p.sig, order[out.size % PALETTE_SIZE]!);
   }
   for (const [k, v] of Object.entries(overrides)) if (out.has(k) && Number.isInteger(v) && v >= 0 && v < PALETTE_SIZE) out.set(k, v);
   return out;
@@ -302,6 +315,7 @@ export function sanitizePlotState(raw: unknown): PlotState {
   return {
     analysis: (["all", "ac", "tran", "dc"] as const).find((a) => a === o["analysis"]) ?? d.analysis,
     layout: LAYOUTS.find(([l]) => l === o["layout"])?.[0] ?? d.layout,
+    seed: typeof o["seed"] === "number" && Number.isInteger(o["seed"]) && o["seed"] > 0 ? o["seed"] : 0,
     bode: o["bode"] === true, showHidden: o["showHidden"] === true, plots, assign, axes, colors,
   };
 }

@@ -4,7 +4,7 @@ import { api, useSettings } from "../store/settings";
 import { useDraftState } from "../store/drafts";
 import type { ArtifactFile, Trace } from "../api/types";
 import { traceUnit } from "../lib/sim";
-import { LAYOUTS, RUN_DASHES, assignColors, buildPlots, colorKey, paletteVar, classify, hiddenNote, loadPlotState, savePlotState, sigKey, type AnalysisFilter, type AxisState, type Layout, type PlotState, type PT } from "../lib/simPlots";
+import { LAYOUTS, RUN_DASHES, assignColors, buildPlots, paletteVar, classify, hiddenNote, loadPlotState, newSeed, savePlotState, sigKey, type AnalysisFilter, type AxisState, type Layout, type PlotState, type PT } from "../lib/simPlots";
 import { metricTable } from "../lib/simMetrics";
 import { runLabel } from "../lib/simSource";
 import { formatSi } from "../lib/chart";
@@ -18,7 +18,14 @@ type SimResultShape = { measures?: Record<string, number | string>; vectors?: Tr
 /** An earlier run the results can be laid over (same testbench on another source). */
 export type CompareRun = { id: string; label: string };
 
-export function SimResults({ result, jobId, artifacts, design, label, runs, plotsOnly, kind = "" }: {
+export function SimResults(props: SimResultsProps) {
+  // the plot state (layout, colours, seed) belongs to a design and testbench class: a change of either starts afresh
+  return <SimResultsBody key={`${props.design ?? ""}\u0000${props.kind ?? ""}`} {...props} />;
+}
+
+type SimResultsProps = Parameters<typeof SimResultsBody>[0];
+
+function SimResultsBody({ result, jobId, artifacts, design, label, runs, plotsOnly, kind = "" }: {
   result: SimResultShape; jobId: string; artifacts: ArtifactFile[]; design?: string;
   /** What this run simulated (shown as the legend of the overlay). */
   label?: string;
@@ -51,6 +58,10 @@ export function SimResults({ result, jobId, artifacts, design, label, runs, plot
     setPlot(next);
     if (design) savePlotState(design, kind, next);
   };
+  // the default colours' seed: drawn once, kept in the plot state (so it persists); stable for the lifetime without a design
+  const [fallbackSeed] = useState(newSeed);
+  const seed = plot.seed || fallbackSeed;
+  useEffect(() => { if (!plot.seed) update({ ...plot, seed: fallbackSeed }); }, []);
   const setAxis = (id: string, a: AxisState) => update({ ...plot, axes: { ...plot.axes, [id]: a } });
   const token = useSettings((s) => s.token);
   const here = label ?? "this run";
@@ -58,7 +69,8 @@ export function SimResults({ result, jobId, artifacts, design, label, runs, plot
   const tag = (t: Trace, who: string): Trace => (compare && t.analysis !== "op" ? { ...t, name: `${t.name} @ ${who}` } : t);
   const metrics = metricTable([{ measures: result.measures ?? {} }, ...(other ? [{ measures: other.result.measures ?? {} }] : [])]);
   const runOf = new WeakMap<Trace, number>();
-  const mk = (t: Trace, who: string, run: number): PT => { const tt = tag(t, who); runOf.set(tt, run); return { t: tt, sig: sigKey(t) }; };
+  const sigOf = new WeakMap<Trace, string>(); // the (run-tagged) trace -> its untagged signal key
+  const mk = (t: Trace, who: string, run: number): PT => { const tt = tag(t, who); runOf.set(tt, run); sigOf.set(tt, sigKey(t)); return { t: tt, sig: sigKey(t) }; };
   const keyed: PT[] = [
     ...(result.vectors ?? []).map((t) => mk(t, here, 0)),
     ...(other ? (other.result.vectors ?? []).filter((t) => t.analysis !== "op").map((t) => mk(t, other.label, 1)) : []),
@@ -68,8 +80,8 @@ export function SimResults({ result, jobId, artifacts, design, label, runs, plot
   const waveforms = keyed.filter((k) => k.t.analysis !== "op" && k.t.x.length > 0);
   const info = classify(waveforms, kind);
   const items = buildPlots(waveforms, info, plot);
-  const colors = assignColors(waveforms, info, plot.colors);
-  const looks = (t: Trace) => ({ color: paletteVar(colors.get(colorKey(t)) ?? 0), dash: RUN_DASHES[(runOf.get(t) ?? 0) % RUN_DASHES.length], key: colorKey(t) });
+  const colors = assignColors(waveforms, info, plot.colors, seed);
+  const looks = (t: Trace) => { const sig = sigOf.get(t) ?? sigKey(t); return { color: paletteVar(colors.get(sig) ?? 0), dash: RUN_DASHES[(runOf.get(t) ?? 0) % RUN_DASHES.length], key: sig }; };
   const setColor = (key: string, idx: number) => update({ ...plot, colors: { ...plot.colors, [key]: idx } });
   const note = hiddenNote(waveforms, info);
   const signals = [...new Map(waveforms.map((k) => [k.sig, k.t] as const)).entries()];
@@ -144,7 +156,7 @@ export function SimResults({ result, jobId, artifacts, design, label, runs, plot
                     <option value={0}>not plotted</option>
                     {Array.from({ length: plot.plots }, (_, i) => <option value={i + 1} key={i}>plot {i + 1}</option>)}
                   </select>{" "}
-                  <ColorSwatch color={paletteVar(colors.get(colorKey(trace)) ?? 0)} label={trace.name.replace(/ @ .*$/, "")} onPick={(i) => setColor(colorKey(trace), i)} />{" "}
+                  <ColorSwatch color={paletteVar(colors.get(sig) ?? 0)} label={trace.name.replace(/ @ .*$/, "")} onPick={(i) => setColor(sig, i)} />{" "}
                   {trace.name.replace(/ @ .*$/, "")} ({trace.analysis})
                 </label>
               ))}
