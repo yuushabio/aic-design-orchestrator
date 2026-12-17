@@ -118,6 +118,12 @@ def flatten(
     becomes ``MX1.1``) so tools still read it as the same kind of card. With ``path_names`` a
     device is named by its path instead (``XM1`` in ``XN1`` becomes ``XN1.XM1``). Instances of
     the lower-case names in ``keep`` stay as leaves (abstract blocks, devices of the engine).
+
+    The multiplier ``m`` on a call multiplies every device inside, through all nesting levels,
+    into the leaf's ``m`` (a leaf with no multiplier in effect is left as it is). A block whose
+    own lines use ``m`` in an expression (``m=m``, ``'2*m'``) applies its call's ``m`` itself, so
+    that ``m`` is not multiplied in again. A multiplier that cannot be applied raises
+    `FlattenError` naming the instance.
     """
     root = subs.get(top.lower())
     if root is None:
@@ -127,6 +133,48 @@ def flatten(
     _expand(subs, root, "", {p: p for p in root.ports}, out, (root.name.lower(),), env,
             keep, path_names)  # fmt: skip
     return out
+
+
+def _key(params: Mapping[str, ParamValue], name: str) -> str | None:
+    """The key of ``params`` that is ``name`` (parameter names are case-insensitive)."""
+    return next((k for k in params if k.lower() == name), None)
+
+
+def _uses_m(d: Device) -> bool:
+    """True when a parameter expression of the line mentions the name ``m``."""
+    for v in d.params.values():
+        if isinstance(v, str):
+            for t in _TOKEN.finditer(v):
+                if (t.group("id") or "").lower() == "m":
+                    return True
+    return False
+
+
+def _call_multiplier(d: Device, path: str, child: str, env: Mapping[str, ParamValue]) -> int:
+    """The positive integer ``m`` written on the call ``d`` of ``child`` (1 when it has none)."""
+    key = _key(d.params, "m")
+    if key is None:
+        return 1
+    v = eval_param(d.params[key], env)
+    if isinstance(v, bool) or not isinstance(v, int | float) or v < 1 or abs(v - round(v)) > 1e-9:
+        raise FlattenError(
+            f"{path}: multiplier {key}={d.params[key]!r} on the call of {child} is not a "
+            "positive integer"
+        )
+    return round(v)
+
+
+def _apply_multiplier(params: dict[str, ParamValue], path: str, mult: int) -> None:
+    """``params`` with the leaf's own ``m`` (evaluated) times ``mult`` in the key it already has."""
+    key = _key(params, "m")
+    own = params[key] if key else 1
+    if isinstance(own, bool) or not isinstance(own, int | float):
+        raise FlattenError(
+            f"{path}: cannot multiply its m={own!r} by {mult} (the multiplier of the "
+            "enclosing call(s)): not a number after evaluation"
+        )
+    total = own * mult
+    params[key or "m"] = round(total) if abs(total - round(total)) < 1e-9 else total
 
 
 _GROUND = {"0", "gnd", "gnd!", "vss!", "vdd!"}
@@ -142,6 +190,7 @@ def _expand(
     env: Mapping[str, ParamValue],
     keep: frozenset[str] = frozenset(),
     path_names: bool = False,
+    mult: int = 1,
 ) -> None:
     def net(n: str) -> str:
         if n in nets:
@@ -162,6 +211,18 @@ def _expand(
                     f"{d.name}: {len(d.terminals)} nodes for {child.name} "
                     f"({len(child.ports)} ports)"
                 )
+            path = f"{prefix}{d.name}"
+            cm = _call_multiplier(d, path, child.name, env)
+            uses = [_uses_m(c) for c in child.devices]
+            if any(uses):
+                if not all(uses) and cm > 1:
+                    raise FlattenError(
+                        f"{path}: m={cm} on the call of {child.name}, whose lines use m in "
+                        "some devices and not in others: cannot tell what m multiplies"
+                    )
+                cmult = mult  # the block applies its call's m itself
+            else:
+                cmult = mult * cm
             mapped = {p: net(t) for p, t in zip(child.ports, d.terminals, strict=True)}
             cenv: dict[str, ParamValue] = {}
             for k, v in child.params.items():  # defaults may use the earlier ones
@@ -177,8 +238,12 @@ def _expand(
                 cenv,
                 keep,
                 path_names,
+                cmult,
             )
         else:
+            params = {k: eval_param(v, env) for k, v in d.params.items()}
+            if mult > 1:
+                _apply_multiplier(params, f"{prefix}{d.name}", mult)
             out.devices.append(
                 Device(
                     name=(
@@ -190,6 +255,6 @@ def _expand(
                     ),
                     model=d.model,
                     terminals=[net(t) for t in d.terminals],
-                    params={k: eval_param(v, env) for k, v in d.params.items()},
+                    params=params,
                 )
             )

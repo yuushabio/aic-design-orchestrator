@@ -314,6 +314,26 @@ def split_devices(circuit: Netlist, names: set[str]) -> tuple[list[Device], list
     return abs_devs, rest
 
 
+def check_abstract_multipliers(abs_devs: list[Device], loaded: dict[str, LoadedAbstract]) -> None:
+    """An abstract block is placed as one GDS cell per instance, so ``m > 1`` (written on the
+    call, or inherited from an enclosing call by `expand_subckts`) cannot be drawn: error."""
+    from aicdo.ir.flatten import eval_param
+
+    for d in abs_devs:
+        key = next((k for k in d.params if k.lower() == "m"), None)
+        if key is None:
+            continue
+        v = eval_param(d.params[key], {})
+        if isinstance(v, int | float) and not isinstance(v, bool) and v == 1:
+            continue
+        cell = loaded[(d.model or "").lower()].block.cell
+        raise AbstractError(
+            f"{d.name}: m={d.params[key]!r} on the abstract block {cell!r} "
+            f"(subcircuit {d.model}): an abstract block is placed as one cell per instance; "
+            "write one call per copy on the same nets instead of m"
+        )
+
+
 def expand_subckts(circuit: Netlist, top_text: str, keep: frozenset[str]) -> tuple[Netlist, bool]:
     """`circuit` with every instance of a subcircuit the netlist defines expanded, recursively,
     as standard SPICE flattening does: the devices are named by their path (`XN1.XM1`), the
@@ -357,6 +377,7 @@ __all__ = [
     "AbstractError",
     "LoadedAbstract",
     "abstract_instance_pins",
+    "check_abstract_multipliers",
     "expand_subckts",
     "flat_lvs_netlist",
     "find_subckt",

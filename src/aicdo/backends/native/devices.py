@@ -173,7 +173,8 @@ def multiplier(d: Device, lib: DeviceLib) -> int:
     """The multiplier of a device (`m`, and `mult` on sky130, multiplied), a positive integer."""
     total = 1
     for key in lib.mult if lib.mult else ("m",):
-        v = _num(d, key, 1)
+        pkey = next((k for k in d.params if k.lower() == key), key)  # names are case-insensitive
+        v = _num(d, pkey, 1)
         if v < 1 or abs(v - round(v)) > 1e-9:
             raise DeviceError(f"{d.name}: multiplier {key}={v:g} is not a positive integer")
         total *= round(v)
@@ -194,7 +195,7 @@ def expand_multipliers(circuit: Netlist, pdk: str | None = None) -> tuple[Netlis
             devices.append(d)
             continue
         expanded.append(d.name)
-        params = {k: v for k, v in d.params.items() if k not in lib.mult}
+        params = {k: v for k, v in d.params.items() if k.lower() not in lib.mult}
         for k in range(m):
             devices.append(d.model_copy(update={"name": f"{d.name}_m{k}", "params": params}))
     if not expanded:
@@ -957,8 +958,7 @@ def lvs_spice(
             mult = multiplier(d, lib)
             if mult != 1 and isinstance(params.get("w"), int | float):
                 params["w"] = params["w"] * mult
-            for key in lib.mult:
-                params.pop(key, None)
+            params = {k: v for k, v in params.items() if k.lower() not in lib.mult}
             d = d.model_copy(update={"params": params})
         devices.append(d)
     return write_spice(circuit.model_copy(update={"devices": devices}))

@@ -571,6 +571,7 @@ class NativeBackend(Backend):
                     d.name, blk.key, "abstract", {}, absmod.abstract_instance_pins(d, blk)
                 )
             )
+        absmod.check_abstract_multipliers(abs_devs, loaded)
         order = {d.name: i for i, d in enumerate(circuit.devices)}
         specs = sorted([*specs_rest, *abs_specs], key=lambda sp: order[sp.name])
         if not specs:
