@@ -38,6 +38,7 @@ __all__ = [
     "library_origin_export",
     "library_rows",
     "netlist_for_canvas",
+    "netlist_for_canvas_why",
     "substrate_nodes_of",
     "tech_for",
 ]
@@ -144,25 +145,20 @@ async def join_candidates(
     return found, []
 
 
-def netlist_for_canvas(
+def netlist_for_canvas_why(
     req: LvsRequest, canvas: str, run_dir: Path, pdk: str | None = None
-) -> str | None:
-    """The schematic for LVS of a canvas's saved GDS: flat, the PDK's primitives as the cards
-    its LVS reader takes (`DeviceCardSpec.lvs_card`: M transistors, R resistors, C capacitors).
-
-    The GDS top cell is the canvas, so the top subcircuit is named like it; ``verify lvs
-    --gds`` extracts the devices from the layout, so their X calls become plain cards. The PDK is
-    `req.pdk`, else `pdk`, else the one the device models of the netlist belong to.
-    None when the netlist cannot be flattened (it is then used as it is).
-    """
+) -> tuple[str | None, str | None]:
+    """`netlist_for_canvas` and, when it returns None, why (for a warning)."""
     try:
         text = Path(req.netlist_path).expanduser().read_text(errors="replace")
         top = req.top or top_subckt(text)
         if not top:
-            return None
+            return None, "the netlist has no top subcircuit"
         flat = flatten(library(text), top)
-    except (OSError, FlattenError):
-        return None
+    except OSError as exc:
+        return None, f"the netlist cannot be read ({exc})"
+    except FlattenError as exc:
+        return None, f"flattening failed ({exc})"
     flat.name = canvas
     body = write_spice(flat)
     name = req.pdk or pdk or detect_pdk(body)
@@ -176,7 +172,22 @@ def netlist_for_canvas(
     out = run_dir / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', canvas)}_lvs.spice"
     run_dir.mkdir(parents=True, exist_ok=True)
     out.write_text(body + ".end\n")
-    return str(out)
+    return str(out), None
+
+
+def netlist_for_canvas(
+    req: LvsRequest, canvas: str, run_dir: Path, pdk: str | None = None
+) -> str | None:
+    """The schematic for LVS of a canvas's saved GDS: flat, the PDK's primitives as the cards
+    its LVS reader takes (`DeviceCardSpec.lvs_card`: M transistors, R resistors, C capacitors).
+
+    The GDS top cell is the canvas, so the top subcircuit is named like it; ``verify lvs
+    --gds`` extracts the devices from the layout, so their X calls become plain cards. The PDK is
+    `req.pdk`, else `pdk`, else the one the device models of the netlist belong to.
+    None when the netlist cannot be flattened (it is then used as it is); callers warn, see
+    `netlist_for_canvas_why`.
+    """
+    return netlist_for_canvas_why(req, canvas, run_dir, pdk)[0]
 
 
 def library_origin_export(lib: DeviceLibrary, placed: OpResult) -> list[str]:

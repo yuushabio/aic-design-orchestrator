@@ -17,6 +17,7 @@ from aicdo.ir.netlist_convert import (
     port_directions,
     standardize,
     to_lvs_cards,
+    to_pdk_form,
 )
 from aicdo.pdks.model import load_pdk
 
@@ -556,3 +557,81 @@ def test_apply_call_multipliers_keeps_the_outside_text_and_is_a_noop_without_m()
     assert len(calls) == 1
     assert out.splitlines()[:4] == ["* title", ".include models.lib", ".param k=2", "+ j=3"]
     assert out.rstrip().endswith(".end") and ".subckt c " not in out
+
+
+# ------------------------------- the multiplier `mult` of a sky130 device, LVS reference forms
+
+_SKY_DEV = "XM1 d g s b sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 mult={mult}\n"
+
+
+def test_to_lvs_cards_writes_the_card_multiplier_as_m() -> None:
+    """KLayout's reader applies only `m`: a sky130 `mult` above 1 is folded into it, once."""
+    out, n = to_lvs_cards(_SKY_DEV.format(mult=2), SKY)
+    assert n == 1 and out == "MM1 d g s b sky130_fd_pr__nfet_01v8 w=4u l=0.5u nf=2 m=2\n"
+    out, _ = to_lvs_cards("XM1 d g s b sky130_fd_pr__nfet_01v8 w=4 l=0.5 mult=2 m=3\n", SKY)
+    assert out.split().count("m=6") == 1 and "mult" not in out  # both spellings multiply once
+    out, _ = to_lvs_cards(_SKY_DEV.format(mult=1), SKY)  # mult=1: nothing to fold
+    assert out == "MM1 d g s b sky130_fd_pr__nfet_01v8 w=4u l=0.5u nf=2 mult=1\n"
+    out, n = to_lvs_cards("MM1 d g s b sky130_fd_pr__nfet_01v8 w=4 l=0.5 mult=2\n", SKY)
+    assert n == 1 and out.endswith(" m=2\n")  # a plain M card with mult reads the same
+    out, _ = to_lvs_cards("XM1 d g s b sg13_lv_nmos w=4u l=0.5u ng=2 m=3\n", IHP)
+    assert out.endswith("m=3\n")  # IHP's multiplier is m already
+
+
+def test_multiplier_is_counted_once_with_and_without_call_multipliers() -> None:
+    from aicdo.ir.netlist_convert import apply_call_multipliers
+
+    leaf = ".subckt cell d g s b\n" + _SKY_DEV.format(mult=2) + ".ends\n"
+    plain = leaf + ".subckt top d g s b\nX1 d g s b cell\n.ends\n"
+    out, calls = apply_call_multipliers(plain, "top", SKY)
+    assert not calls  # no call m above 1: the device step folds it
+    assert to_lvs_cards(plain, SKY)[0].count("m=2") == 1
+    called = leaf + ".subckt top d g s b\nX1 d g s b cell m=3\n.ends\n"
+    flat, calls = apply_call_multipliers(called, "top", SKY)
+    assert len(calls) == 1 and "mult" not in flat and flat.count("m=6") == 1
+    final = to_lvs_cards(flat, SKY)[0]
+    assert final.count("m=6") == 1 and "m=12" not in final  # 2 * 3, once
+
+
+def test_to_pdk_form_units_calls_and_multiplier() -> None:
+    native = (
+        ".subckt t d g s b\nM1 d g s b sky130_fd_pr__nfet_01v8 w=2.5u l=500n nf=2 mult=2\n"
+        "XM2 d g s b sky130_fd_pr__nfet_01v8 w=2.5 l=0.5 nf=2 mult=1\n.ends\n"
+    )
+    out, n = to_pdk_form(native, SKY)
+    assert n == 1  # the second line is in the PDK's form already
+    assert "XM1 d g s b sky130_fd_pr__nfet_01v8 w=2.5 l=0.5 nf=2 m=2\n" in out
+    assert to_pdk_form("M1 d g s b sky130_fd_pr__nfet_01v8 w=2.5e-06 l=5e-07\n", SKY)[0] == (
+        "XM1 d g s b sky130_fd_pr__nfet_01v8 w=2.5 l=0.5\n"
+    )
+    assert "XM2 d g s b sky130_fd_pr__nfet_01v8 w=2.5 l=0.5 nf=2 mult=1\n" in out
+    ihp, n = to_pdk_form("M1 d g s b sg13_lv_nmos w=4u l=500n ng=2 m=1\n", IHP)
+    # SI lengths read alike in any spelling: left as written
+    assert n == 1 and ihp == "XM1 d g s b sg13_lv_nmos w=4u l=500n ng=2 m=1\n"
+
+
+def test_to_pdk_form_leaves_a_reference_in_the_pdk_form_alone() -> None:
+    for text, cards in (
+        (SKY_OTA := (ROOT / "tests/fixtures/sky130/ota5t.spice").read_text(), SKY),
+        ((ROOT / "tests/fixtures/xschem/ota5t.spice").read_text(), IHP),
+    ):
+        out, n = to_pdk_form(text, cards)
+        assert n == 0 and out == text
+    assert SKY_OTA  # both fixtures read
+    inv = "XN0 Y A VSS VSS sg13_lv_nmos w=740.00n l=130.00n ng=1 ad=2.5e-13 m=1\n"
+    assert to_pdk_form(inv, IHP) == (inv, 0)  # a stdcell library spelling is left alone
+    other, n = to_pdk_form(".subckt t a\nR1 a b 10k\nC1 a b 1p\n.ends\n", SKY)
+    assert n == 0 and "R1 a b 10k" in other  # not a device of the PDK
+
+
+def test_to_pdk_form_keeps_two_terminal_resistor_cards() -> None:
+    text = "R1 a b rppd w=1u l=5u m=1\n"
+    assert to_pdk_form(text, IHP)[1] == 0  # an R card has no bulk: not renamed to the X form
+
+
+def test_to_lvs_cards_spells_plain_micrometres_in_si() -> None:
+    """KLayout reads a bare `4` as 4 m: a sky130 reference in the PDK's plain form needs `4u`."""
+    out, _ = to_lvs_cards("XM1 d g s b sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 mult=1\n", SKY)
+    assert out == "MM1 d g s b sky130_fd_pr__nfet_01v8 w=4u l=0.5u nf=2 mult=1\n"
+    out, _ = to_lvs_cards("XM1 d g s b sky130_fd_pr__nfet_01v8 w=4u l=500n nf=2\n", SKY)
+    assert "w=4u l=500n" in out  # SI is kept

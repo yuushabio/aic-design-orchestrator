@@ -323,6 +323,29 @@ async def test_lvs(
     assert rd_vars(fake.calls[0])["schematic"] == str(net)
 
 
+@pytest.mark.parametrize(("log", "ok", "match"), [
+    ("lvs_mismatch.log", True, False),  # the sky130 deck exits 1 after "Netlists don't match"
+    ("lvs_match.log", False, None),  # a failed run is never reported as a match
+])  # fmt: skip
+async def test_lvs_nonzero_exit_with_a_stated_mismatch(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path,
+    log: str, ok: bool, match: bool | None,
+) -> None:  # fmt: skip
+    ctx.pdk, ctx.pdk_root = "ihp-sg13g2", str(_pdk_with_decks(tmp_path))
+    net = tmp_path / "n.cdl"
+    net.write_text(".SUBCKT T\n.ENDS\n")
+    fake = FakeRun(returncode=1)
+    fake.files = {
+        "report": (FIX / "lvs_mismatch.lvsdb").read_text(),
+        "_log": (FIX / log).read_text(),
+    }
+    patch_run(monkeypatch, fake)
+    res = await KLayoutBackend().handle(
+        "verify.lvs", LvsRequest(layout_path="a.gds", netlist_path=str(net), cell="T"), ctx
+    )
+    assert res.ok is ok and getattr(res, "match", None) is match
+
+
 async def test_lvs_missing_netlist(ctx: BackendContext, tmp_path: Path) -> None:
     ctx.pdk, ctx.pdk_root = "ihp-sg13g2", str(_pdk_with_decks(tmp_path))
     res = await KLayoutBackend().handle(

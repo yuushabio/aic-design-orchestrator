@@ -908,9 +908,9 @@ class AiclBackend(Backend):
     @staticmethod
     def _netlist_for_canvas(
         req: LvsRequest, canvas: str, run_dir: Path, pdk: str | None = None
-    ) -> str | None:
-        """The schematic for LVS of a canvas's saved GDS (see `shared`)."""
-        return shared.netlist_for_canvas(req, canvas, run_dir, pdk)
+    ) -> tuple[str | None, str | None]:
+        """The schematic for LVS of a canvas's saved GDS and why not (see `shared`)."""
+        return shared.netlist_for_canvas_why(req, canvas, run_dir, pdk)
 
     async def _lvs(
         self, c: CommandClient, req: LvsRequest, run_dir: Path, ctx_pdk: str | None = None
@@ -922,9 +922,15 @@ class AiclBackend(Backend):
             canvas = req.layout_path.strip()
             req = req.model_copy(update={"layout_path": str(req.fallback_gds)})
             # the saved GDS's top cell is the canvas: the schematic must define that name
-            renamed = self._netlist_for_canvas(req, canvas, run_dir, ctx_pdk)
+            renamed, why_not = self._netlist_for_canvas(req, canvas, run_dir, ctx_pdk)
             if renamed is not None:
                 req = req.model_copy(update={"netlist_path": renamed, "cell": req.cell or canvas})
+            else:
+                note = (
+                    f"{note}; warning: the netlist could not be flattened ({why_not}); the "
+                    "unflattened reference is compared (hierarchy, `m` on calls and a top name "
+                    "other than the canvas are then left to the editor): check the verdict"
+                )
         plan = commands.lvs_plan(req)
         replies = await c.run("\n".join(plan.steps), files=plan.files or None)
         out_dir = Path(req.out_dir) if req.out_dir else run_dir

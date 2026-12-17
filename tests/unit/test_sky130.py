@@ -226,7 +226,7 @@ def test_magic_ports_and_environment() -> None:
     )
     sky = load_pdk("sky130A", "/pdks/sky130A")
     assert sky.magic_ports and sky.tool_env() == {"PDK_ROOT": "/pdks", "PDK": "sky130A"}
-    assert not load_pdk("ihp-sg13g2", "/x").magic_ports
+    assert load_pdk("ihp-sg13g2", "/x").magic_ports
 
 
 # ---------------------------------------------------------------- MAGICAL

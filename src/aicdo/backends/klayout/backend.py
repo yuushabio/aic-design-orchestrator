@@ -512,7 +512,11 @@ class KLayoutBackend(Backend):
         ctx.progress(0.0, "lvs")
         res = await self._run_deck(deck, variables, log, ctx)
         arts = [Artifact(kind=ArtifactKind.LOG, path=str(log))]
-        if not res.ok or not report.is_file():
+        # the sky130 deck exits with code 1 after "ERROR : Netlists don't match": a mismatch the
+        # log states with the report written is a mismatch, not a failed run (a failed run is
+        # never reported as a match)
+        stated = parse_lvs_log(log.read_text(errors="replace")) if log.is_file() else None
+        if not report.is_file() or (not res.ok and stated is not False):
             return LvsResult(ok=False, messages=[*notes, _failure_text(res, log)], artifacts=arts)
         match = parse_lvs_log(log.read_text(errors="replace"))
         if match is None:

@@ -44,6 +44,7 @@ from aicdo.ir.netlist import (
     format_value,
     header_ports,
     parse_spice,
+    parse_value,
     write_spice,
 )
 from aicdo.pdks.model import DeviceCardSpec
@@ -816,33 +817,172 @@ def standardize(
     return res
 
 
+def _logical_blocks(text: str) -> list[list[str]]:
+    """The lines of `text`, a `+` continuation line kept with the line it continues."""
+    blocks: list[list[str]] = []
+    for line in text.splitlines():
+        if blocks and line.lstrip().startswith("+"):
+            blocks[-1].append(line)
+        else:
+            blocks.append([line])
+    return blocks
+
+
+def _block_words(block: list[str]) -> list[str]:
+    return " ".join(b.strip().lstrip("+") if k else b.strip() for k, b in enumerate(block)).split()
+
+
+def _card_of(words: list[str], cards: list[DeviceCardSpec]) -> DeviceCardSpec | None:
+    """The device card whose model the (card) line `words` is written with."""
+    pos = [t for t in words[1:] if "=" not in t]
+    if not pos:
+        return None
+    return next((c for c in cards if re.fullmatch(c.models, pos[-1], re.IGNORECASE)), None)
+
+
+def _number(text: str) -> float | None:
+    val = parse_value(text)
+    return None if isinstance(val, bool) or not isinstance(val, int | float) else float(val)
+
+
+def _fold_multiplier(words: list[str], spec: DeviceCardSpec) -> list[str]:
+    """`words` with the card's own multiplier (sky130 `mult`, and its alias `m`) written as `m`
+    alone, the one multiplier KLayout's reader applies and Netgen counts as a device multiple
+    (it deletes `mult`). Only when the product is not 1 and every value is a plain number."""
+    key = (spec.multiplier or "m").lower()
+    if key == "m":
+        return words
+    names = {key} | {a.lower() for a, t in spec.param_aliases.items() if t.lower() == key}
+    total = 1.0
+    first = -1
+    for i, tok in enumerate(words):
+        name, eq, val = tok.partition("=")
+        if eq and name.lower() in names:
+            num = _number(val)
+            if num is None:
+                return words
+            total *= num
+            first = first if first >= 0 else i
+    if first < 0 or total == 1.0:
+        return words
+    text = f"m={round(total)}" if abs(total - round(total)) < 1e-9 else f"m={_fmt_number(total)}"
+    out: list[str] = []
+    for i, tok in enumerate(words):
+        if "=" in tok and tok.partition("=")[0].lower() in names:
+            if i == first:
+                out.append(text)
+        else:
+            out.append(tok)
+    return out
+
+
+def _si_lengths(words: list[str], spec: DeviceCardSpec) -> list[str]:
+    """`words` with a length written as a bare number in the PDK's plain unit (sky130: `w=4` is
+    4 um, `plain_length_unit`) spelled in SI (`w=4u`): a SPICE reader takes a bare number as
+    metres, so KLayout would compare 4 m against the layout's 4 um. Other values are kept."""
+    out = []
+    for tok in words:
+        name, eq, val = tok.partition("=")
+        num = _number(val) if eq and name.lower() in spec.length_params else None
+        if (
+            num is not None
+            and spec.plain_length_unit != 1.0
+            and abs(num) >= 1e-3
+            and not re.search(r"[a-z]", val, re.IGNORECASE)
+        ):
+            tok = f"{name}={_fmt_number(num * spec.plain_length_unit / 1e-6)}u"
+        out.append(tok)
+    return out
+
+
 def to_lvs_cards(text: str, cards: list[DeviceCardSpec]) -> tuple[str, int]:
     """Rewrite the PDK devices written as X calls (the standard form) to the card letter an LVS
     reader wants (`DeviceCardSpec.lvs_card`, e.g. `M`); other lines are kept as they are.
-    Returns (text, number of devices rewritten)."""
-    pats = [(re.compile(c.models, re.IGNORECASE), c.lvs_card) for c in cards if c.lvs_card]
-    if not pats:
+    Bare-number lengths of a PDK that writes them in micrometres become SI (`w=4` -> `w=4u`).
+    A device whose card names another multiplier than `m` (sky130 `mult`) gets it written as `m`
+    (KLayout's reader applies only `m`; `apply_call_multipliers` has folded it already when it
+    flattened, so it is never counted twice). Returns (text, number of devices rewritten)."""
+    lvs = [c for c in cards if c.lvs_card]
+    if not lvs:
+        return text, 0
+    letters = {c.lvs_card.upper() for c in lvs if c.lvs_card}
+    out: list[str] = []
+    count = 0
+    for block in _logical_blocks(text):
+        words = _block_words(block)
+        spec = _card_of(words, lvs) if words else None
+        if spec is not None and spec.lvs_card:
+            head = words[0][0].upper()
+            if head == "X":
+                rest = _fold_multiplier(_si_lengths(words[1:], spec), spec)
+                new = [spec.lvs_card + words[0][1:], *rest]
+                out.append(" ".join(new))
+                count += 1
+                continue
+            if head in letters:  # already a plain card: only the multiplier is read wrong
+                folded = _fold_multiplier(_si_lengths(words[1:], spec), spec)
+                if folded != words[1:]:
+                    out.append(" ".join([words[0], *folded]))
+                    count += 1
+                    continue
+        out.extend(block)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), count
+
+
+def _length_text(token: str, spec: DeviceCardSpec) -> str | None:
+    """A length of a PDK whose tools write plain micrometres (`plain_length_unit`, sky130
+    `w=2.5`) in that form: the extractor's `w=2.5` is 2.5 for Netgen while `2.5u` is 2.5e-6, so
+    the reference's SI spelling (`2.5u`, `500n`, `2.5e-06`) becomes plain. A bare number is
+    already plain. A PDK whose tools write SI lengths reads any spelling alike: None (leave)."""
+    name, _, val = token.partition("=")
+    num = _number(val)
+    if num is None or spec.plain_length_unit == 1.0:
+        return None
+    if abs(num) >= 1e-3 and not re.search(r"[a-z]", val, re.IGNORECASE):
+        return None
+    return f"{name}={_fmt_number(num / spec.plain_length_unit)}{spec.length_suffix}"
+
+
+def to_pdk_form(text: str, cards: list[DeviceCardSpec]) -> tuple[str, int]:
+    """The reference `text` with its PDK devices written the way the PDK's own tools write them,
+    for an LVS reader that compares what the extractor wrote against it (Netgen): the X call
+    (`from_lvs_cards`), `w` / `l` as plain micrometres where the PDK's extraction writes them so
+    (`plain_length_unit`: sky130 `w=2`; IHP writes SI lengths, any spelling of which reads the
+    same) and the card's own multiplier written as `m`. Lines in that form are kept byte for
+    byte, so a reference already in the PDK's form comes back unchanged. Returns (text,
+    devices changed)."""
+    cards = [c for c in cards if c.models]
+    if not cards:
         return text, 0
     out: list[str] = []
     count = 0
-    lines = text.splitlines()
-    i = 0
-    while i < len(lines):
-        block = [lines[i]]
-        while i + 1 < len(lines) and lines[i + 1].lstrip().startswith("+"):
-            i += 1
-            block.append(lines[i])
-        i += 1
-        toks = " ".join(b.strip().lstrip("+") if k else b.strip() for k, b in enumerate(block))
-        words = toks.split()
-        if words and words[0][0] in "xX":
-            pos = [t for t in words[1:] if "=" not in t]
-            letter = next((lc for pat, lc in pats if pos and pat.fullmatch(pos[-1])), None)
-            if letter:
-                out.append(" ".join([letter + words[0][1:], *words[1:]]))
-                count += 1
+    for block in _logical_blocks(text):
+        words = _block_words(block)
+        spec = _card_of(words, cards) if words else None
+        letter = words[0][0].upper() if words else ""
+        if spec is None or letter not in {spec.card.upper(), (spec.lvs_card or "").upper()}:
+            out.extend(block)
+            continue
+        name = words[0]
+        if letter != spec.card.upper():
+            nets = [t for t in words[1:] if "=" not in t][:-1]
+            if len(nets) != len(spec.terminals):  # e.g. a two-terminal R card of a 3-pin X model
+                out.extend(block)
                 continue
-        out.extend(block)
+            name = spec.card + words[0].replace("$", "_")
+        toks = words[1:]
+        for i, tok in enumerate(toks):
+            if "=" in tok and tok.partition("=")[0].lower() in spec.length_params:
+                new = _length_text(tok, spec)
+                if new is not None:
+                    toks[i] = new
+        toks = _fold_multiplier(toks, spec)
+        new_words = [name, *toks]
+        if new_words != words:
+            out.append(" ".join(new_words))
+            count += 1
+        else:
+            out.extend(block)
     return "\n".join(out) + ("\n" if text.endswith("\n") else ""), count
 
 

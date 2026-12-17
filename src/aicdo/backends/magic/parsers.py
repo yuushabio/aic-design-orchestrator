@@ -95,21 +95,67 @@ class LvsOutcome:
     match: bool
     final: str
     property_errors: bool = False
+    differences: list[str] = field(default_factory=list)
+
+    def summary(self, limit: int = 4) -> str:
+        """Short text naming the differing properties (empty without property errors)."""
+        if not self.property_errors:
+            return ""
+        shown = self.differences[:limit]
+        more = len(self.differences) - len(shown)
+        text = "; ".join(shown) if shown else "see comp.out"
+        return text + (f"; +{more} more" if more > 0 else "")
 
 
 _FINAL = re.compile(r"^Final result:\s*(.*)$", re.M)
 _MATCH = re.compile(r"\b(?:Circuits|Netlists) match (?:uniquely|correctly)", re.I)
+_PROP_LINE = re.compile(
+    r"^\s*(\S+)\s+circuit1:\s*(\S+)\s+circuit2:\s*(\S+)\s+\(delta=([^,)]+)(?:,[^)]*)?\)", re.M
+)
+_PROP_HEAD = re.compile(r"^(\S+) vs\. (\S+):\s*$", re.M)
+_PROP_FLAG = re.compile(
+    r"with property errors|Property errors were found|had property errors", re.I
+)
+
+
+def _property_differences(text: str) -> list[str]:
+    out: list[str] = []
+    pending = ""
+    for line in text.splitlines():
+        h = _PROP_HEAD.match(line)
+        if h:
+            pending = h.group(2).rsplit(":", 1)[-1]
+            continue
+        m = _PROP_LINE.match(line)
+        if m:
+            where = f"{pending} " if pending else ""
+            out.append(
+                f"{where}{m.group(1)} layout {m.group(2)} vs reference {m.group(3)} "
+                f"(delta {m.group(4)})"
+            )
+    return out
 
 
 def parse_comp_out(text: str) -> LvsOutcome:
-    """Decide LVS result from the Netgen comp.out (last 'Final result' wins)."""
+    """Decide LVS result from the Netgen comp.out.
+
+    The last 'Final result' line gives the circuit comparison. Netgen reports property
+    errors (device width, length, multiplier, ...) separately, so a match with property
+    errors anywhere in the output is a mismatch. Subcells that were flattened are compared
+    inside the top cell, and Netgen lists only the cells that still had property errors.
+    """
     finals = _FINAL.findall(text)
     final = finals[-1].strip() if finals else ""
     subject = final or text
-    prop_err = bool(re.search(r"property errors?", subject, re.I))
+    prop_err = bool(_PROP_FLAG.search(text))
     ok = (
         bool(_MATCH.search(subject))
         and not re.search(r"do(es)? not match|mismatch|failed", subject, re.I)
         and not prop_err
     )
-    return LvsOutcome(match=ok, final=final or "no result found", property_errors=prop_err)
+    return LvsOutcome(
+        match=ok,
+        final=final or "no result found",
+        property_errors=prop_err,
+        differences=_property_differences(text) if prop_err else [],
+    )

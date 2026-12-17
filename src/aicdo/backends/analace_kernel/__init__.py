@@ -1619,14 +1619,18 @@ class AnalaceKernelBackend(Backend):
             # the layout's top cell is the design: the schematic's top is named like it; the
             # extracted devices are plain M/R/C cards (see shared.netlist_for_canvas)
             top = canvas or req.cell or args.get("top")
-            flat = shared.netlist_for_canvas(req, str(top), out_dir, ctx_pdk) if top else None
+            flat, why_not = (
+                shared.netlist_for_canvas_why(req, str(top), out_dir, ctx_pdk)
+                if top
+                else (None, "no top cell")
+            )
             if flat is not None:
                 args["schematic"] = flat
                 msgs.append("compared against the request netlist (flattened, top renamed)")
             else:
                 msgs.append(
-                    "warning: the request netlist could not be flattened; the worker's own "
-                    "netlist is used"
+                    f"warning: the request netlist could not be flattened ({why_not}); the "
+                    "worker's own netlist is used"
                 )
         got = await w.call("lvs", args, self._timeout(req.options))
         res = got.get("result") or {}

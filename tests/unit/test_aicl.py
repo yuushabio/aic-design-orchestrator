@@ -1064,3 +1064,43 @@ async def test_sim_without_a_canvas_says_it_needs_one(ctx: BackendContext) -> No
         "aicl first"
     )
     assert "/x/netlist.sp" not in res.messages[0]
+
+
+def _lvs_after_lost_canvas(netlist: str, tmp_path: Path, ctx: BackendContext) -> Any:
+    saved = tmp_path / "7-route" / "aicdo_ota5_canvas.gds"
+    saved.parent.mkdir(exist_ok=True)
+    saved.write_bytes(GDS)
+    net = tmp_path / "ota.sp"
+    net.write_text(netlist)
+    req = LvsRequest(
+        layout_path="aicdo_ota5", netlist_path=str(net), top="ota", fallback_gds=str(saved)
+    )
+    return AiclBackend().handle("verify.lvs", req, ctx)
+
+
+@respx.mock
+async def test_lvs_warns_when_the_reference_cannot_be_flattened(
+    ctx: BackendContext, tmp_path: Path
+) -> None:
+    """A FlattenError used to fall back to the unflattened reference without a word."""
+    respx.post(f"{URL}/api/cmd").mock(
+        side_effect=lambda r: httpx.Response(
+            200,
+            json=reply(
+                [("ok", "x")]
+                if json.loads(r.content)["command"] == "ls canvases"
+                else [("error", "LVS mismatch")]
+            ),
+        )
+    )
+    bad = (  # m=2.5 cannot be applied: not a positive integer
+        ".subckt cell a b vss\nXM1 a b vss vss sg13_lv_nmos w=1u l=0.13u ng=1 m=1\n.ends\n"
+        ".subckt ota a b vss\nX1 a b vss cell m=2.5\n.ends\n"
+    )
+    res = await _lvs_after_lost_canvas(bad, tmp_path, ctx)
+    text = " ".join(res.messages)
+    assert "warning: the netlist could not be flattened (flattening failed" in text
+    assert "unflattened reference is compared" in text
+    ok = ".subckt ota a b vss\nXM1 a b vss vss sg13_lv_nmos w=1u l=0.13u ng=1 m=1\n.ends\n"
+    res = await _lvs_after_lost_canvas(ok, tmp_path, ctx)
+    assert "could not be flattened" not in " ".join(res.messages)

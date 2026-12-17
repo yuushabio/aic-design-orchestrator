@@ -1,0 +1,60 @@
+
+Circuit 1 cell sg13_lv_nmos and Circuit 2 cell sg13_lv_nmos are black boxes.
+Warning: Equate pins:  cell sg13_lv_nmos is a placeholder, treated as a black box.
+Warning: Equate pins:  cell sg13_lv_nmos is a placeholder, treated as a black box.
+
+Subcircuit pins:
+Circuit 1: sg13_lv_nmos                    |Circuit 2: sg13_lv_nmos                    
+-------------------------------------------|-------------------------------------------
+1                                          |1                                          
+2                                          |2                                          
+3                                          |3                                          
+4                                          |4                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sg13_lv_nmos and sg13_lv_nmos are equivalent.
+
+Circuit 1 cell sg13_lv_pmos and Circuit 2 cell sg13_lv_pmos are black boxes.
+Warning: Equate pins:  cell sg13_lv_pmos is a placeholder, treated as a black box.
+Warning: Equate pins:  cell sg13_lv_pmos is a placeholder, treated as a black box.
+
+Subcircuit pins:
+Circuit 1: sg13_lv_pmos                    |Circuit 2: sg13_lv_pmos                    
+-------------------------------------------|-------------------------------------------
+1                                          |1                                          
+2                                          |2                                          
+3                                          |3                                          
+4                                          |4                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sg13_lv_pmos and sg13_lv_pmos are equivalent.
+Flattening unmatched subcell nmos_w4000_l500_ng2_b in circuit ota5t (0)(2 instances)
+Flattening unmatched subcell pmos_w6000_l500_ng2_t in circuit ota5t (0)(2 instances)
+Flattening unmatched subcell nmos_w8000_l1000_ng4_t in circuit ota5t (0)(1 instance)
+
+Class ota5t (0):  Merged 7 parallel devices.
+Subcircuit summary:
+Circuit 1: ota5t                           |Circuit 2: ota5t                           
+-------------------------------------------|-------------------------------------------
+sg13_lv_nmos (8->3)                        |sg13_lv_nmos (3)                           
+sg13_lv_pmos (4->2)                        |sg13_lv_pmos (2)                           
+Number of devices: 5                       |Number of devices: 5                       
+Number of nets: 8                          |Number of nets: 8                          
+---------------------------------------------------------------------------------------
+Netlists match uniquely.
+
+Subcircuit pins:
+Circuit 1: ota5t                           |Circuit 2: ota5t                           
+-------------------------------------------|-------------------------------------------
+out                                        |out                                        
+vss                                        |vss                                        
+vdd                                        |vdd                                        
+inn                                        |inn                                        
+vb                                         |vb                                         
+inp                                        |inp                                        
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes ota5t and ota5t are equivalent.
+
+Final result: Circuits match uniquely.
+.

@@ -17,6 +17,7 @@ from aicdo.backends.magic import parsers, scripts
 from aicdo.core.binaries import Located, locate_binary, probe_tool
 from aicdo.core.runner import ToolResult, run_tool
 from aicdo.ir.artifact import Artifact, ArtifactKind
+from aicdo.ir.netlist_convert import to_pdk_form
 from aicdo.ops.base import OpRequest, OpResult
 from aicdo.ops.catalogue import (
     DrcRequest,
@@ -353,6 +354,16 @@ class MagicBackend(Backend):
         out_dir = Path(req.out_dir) if req.out_dir else Path(ctx.run_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         cell = req.cell or (None if scripts.is_gds(layout) else layout.stem)
+        notes: list[str] = []
+        form, count = to_pdk_form(schematic.read_text(errors="replace"), pdk.device_cards)
+        if count:
+            copy = out_dir / f"{schematic.stem}_pdk_form{schematic.suffix or '.sp'}"
+            copy.write_text(form)
+            schematic = copy
+            notes.append(
+                f"LVS: {count} {pdk.name} device(s) of the reference written in the PDK's own "
+                "form (X calls, plain-micrometre lengths, multiplier as m) for Netgen"
+            )
         ctx.progress(0.1, "extracting")
         spice = out_dir / "layout.spice"
         top, ext_log = await self._extract(ctx, pdk, layout, cell, spice, True, "lvs_extract")
@@ -374,10 +385,15 @@ class MagicBackend(Backend):
                 f"netgen did not write {comp}: {_tail(log_path.read_text(errors='replace'))}"
             )
         outcome = parsers.parse_comp_out(comp.read_text(errors="replace"))
-        meta = {"cell": top, "match": outcome.match, "final": outcome.final}
+        meta = {"cell": top, "match": outcome.match, "final": outcome.final,
+                "property_errors": outcome.property_errors,
+                "property_differences": outcome.differences}  # fmt: skip
+        msg = f"LVS {'match' if outcome.match else 'MISMATCH'}: {outcome.final}"
+        if outcome.property_errors:
+            msg += f" (property errors: {outcome.summary()})"
         return LvsResult(
             ok=True, match=outcome.match,
-            messages=[f"LVS {'match' if outcome.match else 'MISMATCH'}: {outcome.final}"],
+            messages=[*notes, msg],
             artifacts=[Artifact(kind=ArtifactKind.SPICE, path=str(spice), metadata={"cell": top}),
                        Artifact(kind=ArtifactKind.LVS_REPORT, path=str(comp), metadata=meta),
                        self._log_artifact(log_path), self._log_artifact(ext_log)],

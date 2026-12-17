@@ -102,6 +102,35 @@ def test_parse_comp_out() -> None:
     ).match
 
 
+def test_property_errors_are_a_mismatch() -> None:
+    """Netgen ends 'Final result: Circuits match uniquely.' after 'with property errors'."""
+    bad = parsers.parse_comp_out(_read("comp_property_errors.out"))
+    assert not bad.match and bad.property_errors
+    assert bad.final == "Circuits match uniquely."
+    assert bad.differences == [
+        "M2 w layout 4e-06 vs reference 9e-06 (delta 76.9%)",
+        "M1 w layout 4e-06 vs reference 9e-06 (delta 76.9%)",
+    ]
+    assert "M2 w layout 4e-06" in bad.summary()
+    sky = parsers.parse_comp_out(_read("comp_property_errors_sky130.out"))
+    assert not sky.match and len(sky.differences) == 3
+    assert "+1 more" in sky.summary(limit=2)
+
+
+def test_flattened_subcells_do_not_change_the_verdict() -> None:
+    """Unmatched subcells are flattened and compared inside the top cell: a clean run that
+    lists them (and their placeholder black boxes) is a match without property errors."""
+    ok = parsers.parse_comp_out(_read("comp_hier_match.out"))
+    assert "Flattening unmatched subcell" in _read("comp_hier_match.out")
+    assert ok.match and not ok.property_errors and ok.differences == [] and ok.summary() == ""
+
+
+def test_property_errors_without_a_final_line_and_unmatched_subcell_then_match() -> None:
+    text = "Netlists do not match.\n\nFinal result: Circuits match uniquely.\n"
+    assert parsers.parse_comp_out(text).match  # an earlier subcell failure, resolved by flattening
+    assert not parsers.parse_comp_out("Netlists match uniquely with property errors.\n").match
+
+
 # ------------------------------------------------------------ backend with mocked run_tool
 
 
@@ -266,3 +295,47 @@ async def test_probe_without_binary(ctx: BackendContext, monkeypatch: pytest.Mon
     monkeypatch.setattr(glob, "glob", lambda *_a, **_k: [])
     res = await mg.MagicBackend().probe(ctx)
     assert not res.available
+
+
+async def test_lvs_reference_is_written_in_the_pdk_form(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    """The reference a native run writes (M cards, `500n`) is not what the extractor writes
+    (X calls, `0.5u`): Netgen gets a copy in the PDK's form, and says so."""
+    sch = tmp_path / "s.sp"
+    sch.write_text(".subckt t a b\nM1 a b b b sg13_lv_nmos w=4u l=500n ng=2 m=1\n.ends\n")
+    fake = FakeRun("AICDO_TOP t\nAICDO_DONE\n", _read("comp_property_errors.out"))
+    _patch(monkeypatch, fake)
+    res = await mg.MagicBackend().handle(
+        "verify.lvs",
+        LvsRequest(layout_path=str(_gds(tmp_path)), netlist_path=str(sch), cell="t"),
+        ctx,
+    )
+    assert res.ok and res.match is False  # type: ignore[attr-defined]
+    copy = Path(fake.calls[1]["argv"][4].rsplit(" ", 1)[0])
+    assert copy.name == "s_pdk_form.sp" and sch.read_text().count("M1 ") == 1
+    assert "XM1 a b b b sg13_lv_nmos w=4u l=500n ng=2 m=1" in copy.read_text()
+    assert res.messages[0].startswith("LVS: 1 ihp-sg13g2 device(s) of the reference")
+    assert "property errors: M2 w layout 4e-06 vs reference 9e-06" in res.messages[-1]
+    meta = next(a for a in res.artifacts if a.kind is ArtifactKind.LVS_REPORT).metadata
+    assert meta["property_errors"] is True and len(meta["property_differences"]) == 2
+
+    # a reference already in the PDK's form is passed on untouched
+    own = tmp_path / "own.sp"
+    own.write_text(".subckt t a b\nXM1 a b b b sg13_lv_nmos w=4u l=0.5u ng=2 m=1\n.ends\n")
+    fake = FakeRun("AICDO_TOP t\nAICDO_DONE\n", _read("comp_match.out"))
+    _patch(monkeypatch, fake)
+    res = await mg.MagicBackend().handle(
+        "verify.lvs",
+        LvsRequest(layout_path=str(_gds(tmp_path)), netlist_path=str(own), cell="t"),
+        ctx,
+    )
+    assert res.match is True  # type: ignore[attr-defined]
+    assert fake.calls[1]["argv"][4] == f"{own.resolve()} t"
+    assert not any("PDK's own form" in m for m in res.messages)
+
+
+def test_ihp_extracts_with_ports() -> None:
+    from aicdo.pdks.model import load_pdk
+
+    assert load_pdk("ihp-sg13g2").magic_ports and load_pdk("sky130A").magic_ports

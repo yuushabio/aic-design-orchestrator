@@ -57,6 +57,26 @@ Verified against the install (volare `sky130A`, `libs.tech/*`, `libs.ref/*`): ev
   the extracted layout.
 - sky130 netlists write `w` / `l` as plain micrometres (`w=4 l=0.5`); SI values (`4u`) are
   accepted by the native engine and ALIGN preparation.
+- LVS reference forms (generic, driven by `device_cards`; `ir/netlist_convert.py`). The two
+  readers disagree on sky130 units: the PDK's Magic / Netgen extraction writes plain
+  micrometres (`w=2.5`, so `2.5u` is a 2.5e-6 difference of 200%), KLayout reads a bare number
+  as metres (`w=2.5` would be 2.5 m). Magic's LVS therefore compares against a copy
+  `<reference>_pdk_form.sp` (X calls, plain micrometres where `plain_length_unit` is set, the
+  card's own multiplier as `m`) and says so in a message; a reference already in that form (the
+  fixtures, a stdcell library) is passed on untouched. KLayout's LVS copy (`*_lvs_cards.sp`)
+  spells bare micrometres as SI. Both accept either form of a sky130 reference.
+- Multiplier: Netgen's sky130 setup deletes `mult` (and `nf`), so `mult=2` against a `mult=1`
+  layout was a false match; KLayout's reader applies only `m`. Both copies write the card's
+  `mult` as `m` (once: `apply_call_multipliers` folds it first when it flattens calls with
+  `m`). Finger meaning, measured on the extraction: Netgen and KLayout compare the total width
+  (fingers summed) against the reference `w`; neither reads `nf`, so the native sky130 layout
+  (total `w` over `nf` fingers) matches `w=4 nf=2`, while the descriptor's `w_total: false`
+  (per finger) is not checked by either tool.
+- Netgen verdict: "Final result: Circuits match uniquely." can follow "Netlists match uniquely
+  with property errors." (a wrong `w` / `l` / `m`); property errors are a mismatch and are named
+  (`w layout 4 vs reference 9 (delta 76.9%)`) in the message and the report metadata.
+- KLayout's sky130 LVS deck exits with code 1 after "Netlists don't match"; with the log stating
+  it and the report written, that is a mismatch verdict, not a failed run.
 - DRC deck variants: IHP has `default` (`ihp-sg13g2.drc`) and `maximal` (`sg13g2_maximal.drc`,
   adds the minimum-area rules M2.d / M3.d; AICL's runner uses it). sky130A has only `default`
   (asking for `maximal` there is an error that lists the variants). Select with the DRC option
@@ -80,7 +100,7 @@ unless said otherwise. "0 / match" = 0 violations, netlists match.
 | native `rows` + `maze` | 0 / match (HPWL 41.5, wire 37.7 um, 30 vias) | 0 / match (HPWL 37.5, wire 44.0 um, 28 vias) |
 | native `anneal` + `maze` | 0 / match (HPWL 30.6, wire 24.5 um, 32 vias) | 0 / match (HPWL 35.6, wire 36.2 um, 33 vias) |
 | native `magical.ideaplace` + `maze` | 1 (V2.a) / match | not run |
-| **Magic / Netgen** | stdcell inverter 0 / match; not run on a native layout | native `anneal` layout: Magic DRC 0, Netgen "match uniquely" |
+| **Magic / Netgen** | stdcell inverter 0 / match (still, with `magic_ports` on); native OTA, `rows` and `anneal` + `maze`: Magic DRC 0, Netgen "match uniquely", pins included (`magic_ports: true`; without ports Netgen ended with "Top level cell failed pin matching"); a 9 um width on two transistors: property errors, mismatch | native `rows` and `anneal` OTA: Magic DRC 0, Netgen "match uniquely"; wrong width and `mult=2` against a `mult=1` layout: mismatch; `mult=2` against a `mult=2` layout: match |
 | **ngspice** (tt, op + ac) | DC gain 25.07 dB, 0 dB at about 23.3 MHz | DC gain 35.85 dB, GBW 22.84 MHz |
 | **Xyce** 7.10 | same as ngspice (PSP103 plugin) | loads `sky130.lib.spice` as it is: 35.85 dB, GBW 22.85 MHz |
 | **AICL** (editor process) | `ihpSG13G2`: 0 / match (editor runner and KLayout) | `sky130A`: editor DRC clean, LVS match; KLayout on the export 0 / match; sim: gain 46.6 dB, UGB 3.27 MHz, PM 46.9 deg |

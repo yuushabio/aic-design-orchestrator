@@ -9,6 +9,7 @@ klayout_tech: libs.tech/klayout/tech/sg13g2.lyt
 # Only the circuit's ports are labelled (an internal net named n1/tail would become an extra pin of
 # a cell used as an abstract block).
 label_ports_only: true
+magic_ports: true
 well_spacing_um: 0.62
 drc:
   klayout: libs.tech/klayout/tech/drc/ihp-sg13g2.drc
