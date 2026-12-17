@@ -564,3 +564,240 @@ def test_path_note_names_the_pdk_of_the_run(tmp_path: Path) -> None:
     lib.write_text('{"producer": "magical", "pdk": "sky130A", "cell": "c", "generator": "magical"}')
     note = ihp_flow.path_note(str(lib), "ihp-sg13g2")  # the library's PDK wins
     assert "MAGICAL on SKY130A: MAGICAL's own devices" in note
+
+
+# ---------------------------------------------------------------- grid origin choice
+
+_GATE_KEYS = {("M1", "G"), ("M2", "G")}  # the pins of the one net with more than one pin
+
+
+def test_origin_shifts_cover_one_grid_period_nearest_first(host: Any) -> None:
+    shifts = host.origin_shifts(100, 10)
+    assert shifts[0] == 0 and sorted(shifts) == list(range(-50, 50, 10))
+    assert all(s % 2 == 0 for s in shifts)  # router units are half nm: shifts stay even
+    assert host.origin_shifts(100, 100) == [0]
+
+
+def test_default_origin_is_kept_when_no_pin_is_blocked(host: Any) -> None:
+    problem = _access_problem(2300)
+    origin, cuts, blocked, moved = host.choose_grid_origin(
+        problem, 100, (1400, 1000), 50, (1, 2), _GATE_KEYS
+    )
+    assert (origin, blocked, moved) == ((1400, 1000), {}, None)
+    assert cuts == (1, 2) or cuts == (1, 1)  # the same plan the default origin gives
+    assert cuts == host.plan_grid_access(problem, 100, (1400, 1000), 50, (1, 2), _GATE_KEYS)[0]
+
+
+def test_blocked_pin_gets_the_nearest_origin_that_frees_it(host: Any) -> None:
+    # Strips 140 nm left of the pad and 1900 right: a 290 nm via pad on it keeps 180 nm to both
+    # only with its centre in x = 1525..1575, which the grid points 1500 and 1600 miss by 25.
+    problem = _access_problem(1900)
+    plan = host.plan_grid_access(problem, 100, (1400, 1000), 50, (1, 1), _GATE_KEYS)
+    assert list(plan[1]) == [("M1", "G")]
+    origin, _cuts, blocked, moved = host.choose_grid_origin(
+        problem, 100, (1400, 1000), 50, (1, 1), _GATE_KEYS
+    )
+    assert blocked == {} and moved["before"] == [("M1", "G")] and moved["after"] == []
+    dx, dy = moved["shift"]
+    assert origin == (1400 + dx, 1000 + dy)
+    assert dy == 0 and abs(dx) == 30  # the nearest shift in 10 nm steps; the lower one on a tie
+    assert dx == -30
+    assert origin[0] % 10 == 0 and origin[1] == 1000
+
+
+def test_pin_no_origin_can_free_stays_blocked_with_the_default_origin(host: Any) -> None:
+    problem = _access_problem(1725)  # strips 25 nm and 200 nm from the pad: no site at any origin
+    origin, _cuts, blocked, moved = host.choose_grid_origin(
+        problem, 100, (1400, 1000), 50, (1, 1), _GATE_KEYS
+    )
+    assert (origin, moved) == ((1400, 1000), None)
+    assert list(blocked) == [("M1", "G")] and "180 nm" in blocked[("M1", "G")]
+
+
+def test_origin_search_ignores_pins_of_single_pin_nets(host: Any) -> None:
+    # the blocked pin is on a net of its own: nothing to route, so no reason to move the grid
+    problem = _access_problem(1900)
+    origin, _c, _b, moved = host.choose_grid_origin(problem, 100, (1400, 1000), 50, (1, 1), set())
+    assert (origin, moved) == ((1400, 1000), None)
+
+
+def test_origin_search_needs_strictly_fewer_blocked_pins(host: Any) -> None:
+    problem = _access_problem(1725)
+    # both gates are unreachable whatever the grid: equal counts never move the origin
+    problem["instances"][1]["pins"][0]["shapes"][0]["rect"] = dict(
+        x1=1400, y1=3000, x2=1700, y2=3300
+    )
+    problem["instances"][1]["pins"] += [
+        {
+            "name": "S",
+            "shapes": [{"layer": "Metal1", "rect": dict(x1=1725, y1=2500, x2=1885, y2=3500)}],
+        },
+        {
+            "name": "D",
+            "shapes": [{"layer": "Metal1", "rect": dict(x1=1040, y1=2500, x2=1200, y2=3500)}],
+        },
+    ]
+    problem["nets"][1]["pins"].append({"instance": "M2", "pin": "S"})
+    problem["nets"][2]["pins"].append({"instance": "M2", "pin": "D"})
+    keys = {("M1", "G"), ("M2", "G"), ("M1", "S"), ("M2", "S"), ("M1", "D"), ("M2", "D")}
+    _o, _c, blocked, moved = host.choose_grid_origin(problem, 100, (1400, 1000), 50, (1, 1), keys)
+    assert moved is None and {("M1", "G"), ("M2", "G")} <= set(blocked)
+
+
+# ---------------------------------------------------------------- redundant via arrays
+
+
+def _tech_dict() -> dict[str, Any]:
+    return ihp.anaroute_tech(ihp_tech()).model_dump(mode="json")
+
+
+def _mirrored_pair() -> tuple[dict[Any, list[Any]], list[Any]]:
+    """Net n1 as Anaroute drew it for a self-symmetric net off the grid: two 1x2 Via1 arrays 40 nm
+    apart at each end of a Metal2 run, all pads and wires drawn twice."""
+    new: dict[Any, list[Any]] = {
+        (19, 0): [],
+        (8, 0): [(1530, 4810, 1730, 6210), (1570, 4810, 1770, 6210)],
+        (10, 0): [(1530, 3910, 1730, 5010), (1570, 3910, 1770, 5010)],
+    }
+    for y in (3915, 4815):
+        for x in (1370, 1780, 1330, 1740):  # arrays at 1370/1780 and 1330/1740
+            new[(19, 0)].append((x, y, x + 190, y + 190))
+        new[(8, 0)] += [(1280, y - 50, 1980, y + 240), (1320, y - 50, 2020, y + 240)]
+        new[(10, 0)] += [(1280, y - 50, 1980, y + 240), (1320, y - 50, 2020, y + 240)]
+    pins = [
+        ("n1", "Metal1", {"x1": 1500, "y1": 3860, "x2": 1800, "y2": 4160}),
+        ("n1", "Metal1", {"x1": 1500, "y1": 6000, "x2": 1800, "y2": 6300}),
+    ]
+    return new, pins
+
+
+def test_overlapping_via_arrays_of_one_net_keep_one(host: Any) -> None:
+    new, pins = _mirrored_pair()
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 50)
+    cuts = out[(19, 0)]
+    assert len(cuts) == 4 and len(dropped[(19, 0)]) == 4
+    # the lower-left array of each end stays whole, the other one goes whole
+    assert sorted(c[0] for c in cuts) == [1330, 1330, 1740, 1740]
+    assert sorted(c[0] for c in dropped[(19, 0)]) == [1370, 1370, 1780, 1780]
+    assert out[(8, 0)] == new[(8, 0)] and out[(10, 0)] == new[(10, 0)]  # metal is never removed
+    assert len(msgs) == 2 and all(
+        m.startswith("removed a redundant Via1 array of net n1") for m in msgs
+    )
+    assert "connectivity and enclosure unchanged" in msgs[0]
+    for a in cuts:  # what stays is clean: no two cuts closer than the 220 nm cut spacing
+        for b in cuts:
+            if a is not b and a[1] == b[1]:
+                assert max(a[0] - b[2], b[0] - a[2]) >= 220
+
+
+def test_array_with_more_cuts_stays(host: Any) -> None:
+    new, pins = _mirrored_pair()
+    new[(19, 0)] = [c for c in new[(19, 0)] if c[1] != 4815 or c[0] != 1780]  # one array has 1 cut
+    out, _msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 50)
+    upper = sorted(c[0] for c in out[(19, 0)] if c[1] == 4815)
+    assert upper == [1330, 1740]  # the whole 2-cut array stays, the 1-cut one is dropped
+    assert sorted(c[0] for c in dropped[(19, 0)] if c[1] == 4815) == [1370]
+
+
+def test_no_conflict_returns_the_shapes_untouched(host: Any) -> None:
+    new, pins = _mirrored_pair()
+    new[(19, 0)] = [c for c in new[(19, 0)] if c[0] in (1370, 1780)]  # one array per end
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 50)
+    assert out is new and msgs == [] and dropped == {}
+
+
+def _spaced(x2: int) -> tuple[dict[Any, list[Any]], list[Any]]:
+    """Two single cuts of two metal islands `x2` apart (the second cut starts at x2)."""
+    new: dict[Any, list[Any]] = {
+        (19, 0): [(1000, 1000, 1190, 1190), (x2, 1000, x2 + 190, 1190)],
+        (8, 0): [(990, 990, 1200, 1200), (x2 - 10, 990, x2 + 200, 1200)],
+        (10, 0): [(995, 995, 1195, 1195), (x2 - 5, 995, x2 + 195, 1195)],
+    }
+    pins = [
+        ("a", "Metal1", {"x1": 900, "y1": 1000, "x2": 1100, "y2": 1100}),
+        ("b", "Metal1", {"x1": x2 + 90, "y1": 1000, "x2": x2 + 300, "y2": 1100}),
+    ]
+    return new, pins
+
+
+def test_arrays_of_different_nets_are_never_touched(host: Any) -> None:
+    new, pins = _spaced(1100)  # 90 nm apart: a spacing error, but two nets
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert out is new and msgs == [] and dropped == {}
+
+
+def test_a_group_touching_two_nets_is_left_alone(host: Any) -> None:
+    new, pins = _mirrored_pair()
+    pins.append(("n2", "Metal1", {"x1": 1500, "y1": 4300, "x2": 1800, "y2": 4600}))
+    pins.append(("n2", "Metal1", {"x1": 1500, "y1": 3860, "x2": 1800, "y2": 4160}))  # shorts
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 50)
+    assert out is new or len(out[(19, 0)]) == len(new[(19, 0)])
+    assert msgs == [] and dropped == {}
+
+
+def test_a_group_touching_no_pin_is_left_alone(host: Any) -> None:
+    new, _pins = _mirrored_pair()
+    out, msgs, _d = host.drop_redundant_vias(_tech_dict(), new, [], 50)
+    assert len(out[(19, 0)]) == 8 and msgs == []
+
+
+def test_array_that_joins_extra_metal_is_not_dropped(host: Any) -> None:
+    # Cuts 40 nm apart (overlapping); the right one, x 1210..1240 of the second cut, is the only
+    # connection to the Metal1 island X, so dropping it would split the net: refuse and warn.
+    new: dict[Any, list[Any]] = {
+        (19, 0): [(1000, 1000, 1190, 1190), (1050, 1000, 1240, 1190)],
+        (8, 0): [(990, 990, 1200, 1200), (1210, 1000, 1400, 1190)],
+        (10, 0): [(990, 990, 1250, 1200)],
+    }
+    pins = [
+        ("n", "Metal1", {"x1": 900, "y1": 1000, "x2": 1100, "y2": 1100}),
+        ("n", "Metal1", {"x1": 1300, "y1": 1000, "x2": 1500, "y2": 1100}),
+    ]
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert out is new and dropped == {}
+    assert len(msgs) == 1 and msgs[0].startswith("warning: Via1 arrays of net n at")
+    assert "joins metal that the other array does not" in msgs[0]  # dropping the right array
+    assert "is not enclosed by Metal1" in msgs[0]  # dropping the left one leaves a straddling cut
+
+
+def test_array_is_dropped_when_the_other_one_has_the_legal_enclosure(host: Any) -> None:
+    # K (left) has its Metal1 flush with the cut: no 10 nm enclosure. D (right) is enclosed, so D
+    # stays and K goes, although K comes first in the order.
+    new: dict[Any, list[Any]] = {
+        (19, 0): [(1000, 1000, 1190, 1190), (1040, 1000, 1230, 1190)],
+        (8, 0): [(1000, 1000, 1190, 1190), (1030, 990, 1240, 1200)],
+        (10, 0): [(990, 990, 1250, 1200)],
+    }
+    pins = [("n", "Metal1", {"x1": 1000, "y1": 1000, "x2": 1100, "y2": 1100})]
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert out[(19, 0)] == [(1040, 1000, 1230, 1190)] and dropped[(19, 0)] == [
+        (1000, 1000, 1190, 1190)
+    ]
+    assert len(msgs) == 1 and msgs[0].startswith("removed")  # no warning for the refused first try
+
+
+def test_nothing_is_dropped_when_no_array_is_enclosed(host: Any) -> None:
+    new: dict[Any, list[Any]] = {
+        (19, 0): [(1000, 1000, 1190, 1190), (1040, 1000, 1230, 1190)],
+        (8, 0): [(1000, 1000, 1230, 1190)],  # flush with both cuts
+        (10, 0): [(1000, 1000, 1230, 1190)],
+    }
+    pins = [("n", "Metal1", {"x1": 1000, "y1": 1000, "x2": 1100, "y2": 1100})]
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert out is new and dropped == {}
+    assert (
+        len(msgs) == 1 and "is not enclosed by Metal" in msgs[0] and msgs[0].startswith("warning")
+    )
+
+
+def test_extraction_keeps_the_pad_of_a_dropped_array_a_pad(host: Any) -> None:
+    new, pins = _mirrored_pair()
+    tech = _tech_dict()
+    out, _msgs, dropped = host.drop_redundant_vias(tech, new, pins, 50)
+    wires, vias = host.extract_routing(None, tech, "", "", {"via_endcap": 50}, out, dropped)
+    assert [(v["x"], v["y"]) for v in sorted(vias, key=lambda v: v["y"])] == [
+        (1630, 4010),
+        (1630, 4910),
+    ]
+    # the 40 nm-wider pads of the dropped arrays are not turned into stub wires (width 290)
+    assert wires and all(w["width"] == 200 for w in wires)

@@ -146,6 +146,56 @@ async def test_native_rows_with_anaroute_on_ihp(tmp_path: Path) -> None:
     assert violations <= ACHIEVED_DRC, f"{violations} DRC violations"
 
 
+async def native_placed_then_anaroute(tmp_path: Path, placer: str) -> tuple[dict[str, Any], str]:
+    """Native cells, native-hosted `placer`, `magical.anaroute`: (route result dict, messages)."""
+    nb = NativeBackend()
+    res = await nb.handle(
+        "layout.create_from_netlist",
+        CreateFromNetlistRequest(netlist_path=str(NETLIST), name="ota5t", top="ota5t"),
+        ctx(tmp_path, "c"),
+    )
+    assert res.ok, res.messages
+    ref = LayoutRef.model_validate(res.model_dump()["layout"])
+    res = await nb.handle(
+        "layout.place", PlaceRequest(layout=ref, placer=placer), ctx(tmp_path, "p")
+    )
+    assert res.ok, res.messages
+    ref = LayoutRef.model_validate(res.model_dump()["layout"])
+    res = await nb.handle(
+        "layout.route", RouteRequest(layout=ref, router="magical.anaroute"), ctx(tmp_path, "r")
+    )
+    assert res.ok, res.messages
+    return res.model_dump(), " | ".join(res.messages)
+
+
+async def test_anneal_pin_without_a_grid_site_gets_a_moved_grid_origin(tmp_path: Path) -> None:
+    """`anneal`: the gate pad of XM4 is at most 175 nm from foreign Metal1 at every point of the
+    default 100 nm grid (rule 180 nm), so net n1 stayed unrouted. A grid origin moved within one
+    period gives the pin a via landing site."""
+    out, text = await native_placed_then_anaroute(tmp_path, "anneal")
+    print(f"[anneal+anaroute] {out['metrics']}")  # noqa: T201
+    assert "routing grid origin moved by" in text and "XM4.G" in text, text
+    assert out["metrics"]["unrouted"] == 0, text
+    violations, match = await check(tmp_path, out["layout"]["path"])
+    assert match, "LVS does not match"
+    assert violations <= ACHIEVED_DRC, f"{violations} DRC violations"
+
+
+async def test_ideaplace_overlapping_via_arrays_of_one_net_are_cleaned_up(tmp_path: Path) -> None:
+    """`magical.ideaplace`: Anaroute treats net n1 as self-symmetric about a pin centre that is
+    not on its grid and draws every via of it twice, 40 nm apart (V1.a, V1.b). The redundant
+    arrays are dropped, reported, and the via count is that of the final geometry."""
+    out, text = await native_placed_then_anaroute(tmp_path, "magical.ideaplace")
+    print(f"[ideaplace+anaroute] {out['metrics']}")  # noqa: T201
+    assert text.count("removed a redundant Via1 array of net n1") >= 1, text
+    assert "warning:" not in text, text
+    assert out["metrics"]["unrouted"] == 0, text
+    assert out["metrics"]["vias"] < out["metrics"]["anaroute_via_count"]
+    violations, match = await check(tmp_path, out["layout"]["path"])
+    assert match, "LVS does not match"
+    assert violations <= ACHIEVED_DRC, f"{violations} DRC violations"
+
+
 @pytest.mark.parametrize(
     ("maker", "taker"),
     [("native", "magical"), ("magical", "native"), ("native", "native"), ("magical", "magical")],
@@ -199,9 +249,10 @@ async def test_place_a_device_library_made_by_another_backend(
 # ---- MAGICAL's own IHP devices (devices=magical) ---------------------------------------------
 
 #: DRC violations of the routed OTA with MAGICAL's own devices: the devices themselves are clean
-#: (`test_the_magical_devices_are_drc_clean`); what is left are 2 Via1 spacing (V1.b) errors in
-#: Anaroute's output (two cuts 40 nm apart on the long gate / source / drain bars of the port).
-ACHIEVED_DRC_OWN_DEVICES = 2
+#: (`test_the_magical_devices_are_drc_clean`). The V1.b errors this flow had (two Via1 cuts 40 nm
+#: apart) were the mirrored duplicate via arrays of a self-symmetric net, which the router
+#: output clean-up now drops (`drop_redundant_vias`).
+ACHIEVED_DRC_OWN_DEVICES = 0
 
 
 async def test_the_magical_devices_are_drc_clean(tmp_path: Path) -> None:

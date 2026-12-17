@@ -98,6 +98,14 @@ def pin_access_blockers(problem, grid, offset_x, offset_y, endcap=0, cuts=(1, 1)
         foreign = [
             (k, r) for k, r in shapes if k != key and not (k and nets.get(k) == nets.get(key))
         ]
+        # only shapes within `space` of a pad that can sit on this pin matter (a pad is inside the
+        # pin's box grown by the pad half-size), which keeps the grid-origin search cheap
+        box = (
+            min(r[0] for r in own) - half_x - space + 1, min(r[1] for r in own) - half_y - space + 1,
+            max(r[2] for r in own) + half_x + space - 1, max(r[3] for r in own) + half_y + space - 1,
+        )  # fmt: skip
+        foreign = [(k, r) for k, r in foreign
+                   if r[0] <= box[2] and box[0] <= r[2] and r[1] <= box[3] and box[1] <= r[3]]  # fmt: skip
         best = None  # (clearance, owner) of the best landing site, for the message
         ok = False
         for x1, y1, x2, y2 in own:
@@ -132,6 +140,72 @@ def pin_access_blockers(problem, grid, offset_x, offset_y, endcap=0, cuts=(1, 1)
                     "of %s, spacing is %d nm" % (who_pad, first, best[0], who, space)
                 )
     return out
+
+
+def _blocked_multi(wide, multi_keys):
+    """The blocked pins of nets with more than one pin (the ones that keep a net unrouted)."""
+    return sorted(k for k in wide if k in multi_keys)
+
+
+def plan_grid_access(problem, grid, origin, endcap, cuts, multi_keys):
+    """Via cuts and blocked pins for one grid origin: ((rows, cols), {pin: reason}).
+
+    The wide default via is used unless some multi-pin net has a pin it cannot land on; then the
+    run uses single cuts (see `run_anaroute`)."""
+    wide = pin_access_blockers(problem, grid, origin[0], origin[1], endcap, cuts)
+    if tuple(cuts) != (1, 1) and _blocked_multi(wide, multi_keys):
+        cuts = (1, 1)
+        wide = pin_access_blockers(problem, grid, origin[0], origin[1], endcap, cuts)
+    return tuple(cuts), wide
+
+
+def origin_shifts(grid, step):
+    """Grid origin shifts (nm, one axis) within one grid period, as multiples of `step`, nearest
+    to 0 first. Different shifts modulo `grid` give different grids; the rest repeat one."""
+    step = max(int(step), 1)
+    n = max(grid // step, 1)
+    return sorted(set(((k * step + grid // 2) % grid) - grid // 2 for k in range(n)), key=abs)
+
+
+def choose_grid_origin(problem, grid, default, endcap, cuts, multi_keys, step=10):
+    """Routing-grid origin that leaves the fewest pins without a via landing site.
+
+    Anaroute makes access points only at grid points, so the grid origin decides which positions
+    of a pin it can use. `default` is the origin the run would use (anchored at the lowest pin
+    centre). When it leaves no blocked pin (in a net with more than one pin) it is kept, so the
+    output stays as it was. Otherwise the origins within one grid period (shifts that are
+    multiples of `step`, an even number of nm: the router works in half nanometres and mirrors
+    geometry about symmetry axes of integer coordinates) are tried nearest to the default first,
+    and the one with the fewest blocked pins is taken, the nearest to the default on a tie. Only
+    pin access decides, never routed wirelength or DRC results.
+
+    Returns (origin, cuts, blocked {pin: reason}, info) with info None when the origin is kept,
+    else {"shift": (dx, dy), "before": [pins], "after": [pins]}.
+    """
+    cuts0, wide0 = plan_grid_access(problem, grid, default, endcap, cuts, multi_keys)
+    before = _blocked_multi(wide0, multi_keys)
+    if not before:
+        return default, cuts0, wide0, None
+    shifts = origin_shifts(grid, step)
+    cands = sorted(
+        ((dx, dy) for dx in shifts for dy in shifts if (dx, dy) != (0, 0)),
+        key=lambda d: (d[0] * d[0] + d[1] * d[1], abs(d[0]), abs(d[1]), d),
+    )
+    best = None  # (blocked count, shift, cuts, wide)
+    for dx, dy in cands:
+        c, w = plan_grid_access(
+            problem, grid, (default[0] + dx, default[1] + dy), endcap, cuts, multi_keys
+        )
+        n = len(_blocked_multi(w, multi_keys))
+        if n < len(before) and (best is None or n < best[0]):
+            best = (n, (dx, dy), c, w)  # strictly fewer than every earlier (nearer) candidate
+            if n == 0:
+                break
+    if best is None:
+        return default, cuts0, wide0, None
+    _n, (dx, dy), c, w = best
+    info = {"shift": (dx, dy), "before": before, "after": _blocked_multi(w, multi_keys)}
+    return (default[0] + dx, default[1] + dy), c, w, info
 
 
 def _rect_nm(tech, r):
@@ -895,15 +969,28 @@ def run_anaroute(problem, options, ctx, notify):
     # sent to Anaroute at all.
     rows, cols = (int(v) for v in (options.get("via_cuts") or (1, 2)))
     endcap = int(options.get("via_endcap") or 0)
-    off = (origin_x - grid * 10, origin_y - grid * 10)
+    default_off = (origin_x - grid * 10, origin_y - grid * 10)
     pins_of = dict(
         (n["name"], [(r["instance"], r["pin"]) for r in n.get("pins", [])]) for n in problem["nets"]
     )
     multi = [k for k, v in pins_of.items() if len(v) > 1]
-    wide = pin_access_blockers(problem, grid, off[0], off[1], endcap, (rows, cols))
-    if (rows, cols) != (1, 1) and any(k in wide for n in multi for k in pins_of[n]):
-        rows, cols = 1, 1
-        wide = pin_access_blockers(problem, grid, off[0], off[1], endcap, (1, 1))
+    multi_keys = set(k for n in multi for k in pins_of[n])
+    # The grid origin (default: lowest pin centre) decides which pin positions Anaroute can use:
+    # when it leaves pins without a via landing site, the best origin within one grid period is
+    # taken (pin access only, never routed results). Even shifts: router units are half nm.
+    step = max(10, even_up(_nm(tech, max(int(tech.get("manufacturing_grid") or 1), 1))))
+    off, (rows, cols), wide, moved = choose_grid_origin(
+        problem, grid, default_off, endcap, (rows, cols), multi_keys, step
+    )
+    origin_msgs = []
+    if moved:
+        origin_msgs.append(
+            "routing grid origin moved by (%d, %d) nm from the lowest pin centre so that pins "
+            "get a via landing site: %d blocked pin(s) %s -> %d %s (chosen by pin access only)"
+            % (moved["shift"][0], moved["shift"][1], len(moved["before"]),
+               ", ".join("%s.%s" % k for k in moved["before"]), len(moved["after"]),
+               ", ".join("%s.%s" % k for k in moved["after"]) or "-")
+        )  # fmt: skip
     skipped = {}  # nets Anaroute cannot reach: name -> reason
     for name in multi:
         for k in pins_of[name]:
@@ -951,8 +1038,8 @@ def run_anaroute(problem, options, ctx, notify):
                 router.addPin2Net(pid, nidx)
     router.setGridStep(s * grid)
     router.setSymAxisX(s * int(sym_axis))
-    router.setGridOffsetX(s * (origin_x - grid * 10))
-    router.setGridOffsetY(s * (origin_y - grid * 10))
+    router.setGridOffsetX(s * off[0])
+    router.setGridOffsetY(s * off[1])
     for name in options.get("io_nets") or []:  # nets that leave the cell (MAGICAL: net.isIo())
         router.addIOPort(name)
     notify("progress", {"fraction": 0.3, "message": "Anaroute solve"})
@@ -962,7 +1049,7 @@ def run_anaroute(problem, options, ctx, notify):
     if not ok:
         return {"wires": [], "vias": [], "unrouted": [n["name"] for n in problem["nets"]],
                 "metrics": {"solver": "anaroute", "runtime_s": round(runtime, 3)},
-                "messages": ["Anaroute failed to route the problem", _note(tech)]
+                "messages": ["Anaroute failed to route the problem", _note(tech)] + origin_msgs
                 + ["unrouted %s: %s" % (n, skipped[n]) for n in sorted(skipped)]}  # fmt: skip
     router.evaluate()
     metrics = {
@@ -972,17 +1059,19 @@ def run_anaroute(problem, options, ctx, notify):
         "anaroute_via_count": int(router.computeTotalViaCnt()),
     }
     router.writeLayoutGds(place_gds, route_gds, True)
-    wires, vias = extract_routing(gdspy, tech, place_gds, route_gds, options)
     pin_boxes = [
         (net["name"], sh["layer"], sh["rect"])
         for net in nets
         for ref in net.get("pins", [])
         for sh in next((p for p in (inst_by_name.get(ref["instance"]) or {}).get("pins", []) if p["name"] == ref["pin"]), {"shapes": []})["shapes"]
     ]  # fmt: skip
-    shapes = routed_shapes(gdspy, tech, place_gds, route_gds)
+    new = new_shapes(gdspy, tech, place_gds, route_gds)
+    new, via_msgs, dropped = drop_redundant_vias(tech, new, pin_boxes, endcap)
+    wires, vias = extract_routing(gdspy, tech, place_gds, route_gds, options, new, dropped)
+    shapes = routed_shapes(gdspy, tech, place_gds, route_gds, new)
     unrouted = attribute_nets(tech, wires, vias, pin_boxes, shapes)
     messages = [_note(tech), "wire/via nets are inferred from touching pin shapes "
-                "(Anaroute's GDS has no net names)"]  # fmt: skip
+                "(Anaroute's GDS has no net names)"] + origin_msgs + via_msgs  # fmt: skip
     unrouted = sorted(set(unrouted) | set(skipped))
     messages += ["unrouted %s: %s" % (n, skipped[n]) for n in sorted(skipped)]
     loose = [w for w in wires if not w["net"]] + [v for v in vias if not v["net"]]
@@ -1031,18 +1120,271 @@ def new_shapes(gdspy, tech, place_gds, route_gds):
     return out
 
 
-def routed_shapes(gdspy, tech, place_gds, route_gds):
-    """Every shape Anaroute added (metal and cuts) as IR shapes {layer, rect}, layer by name."""
+def routed_shapes(gdspy, tech, place_gds, route_gds, new=None):
+    """Every shape Anaroute added (metal and cuts) as IR shapes {layer, rect}, layer by name.
+    `new` is `new_shapes` (after `drop_redundant_vias`) when the caller has it already."""
     names = dict(
         ((la["gds_layer"], la.get("gds_datatype", 0)), la["name"]) for la in tech["layers"]
     )
     names.update(((v["gds_layer"], v.get("gds_datatype", 0)), v["name"]) for v in tech["vias"])
     out = []
-    for spec, boxes in sorted(new_shapes(gdspy, tech, place_gds, route_gds).items()):
+    if new is None:
+        new = new_shapes(gdspy, tech, place_gds, route_gds)
+    for spec, boxes in sorted(new.items()):
         if spec in names:
             for x1, y1, x2, y2 in boxes:
                 out.append({"layer": names[spec], "rect": {"x1": x1, "y1": y1, "x2": x2, "y2": y2}})
     return out
+
+
+def _touch(a, b):
+    """Rectangles share area or an edge."""
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def _overlap(a, b):
+    """Rectangles share area."""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _gap2(a, b):
+    """Squared distance between two rectangles (0 when they touch or overlap)."""
+    gx = max(a[0] - b[2], b[0] - a[2], 0)
+    gy = max(a[1] - b[3], b[1] - a[3], 0)
+    return gx * gx + gy * gy
+
+
+def _pairs(boxes, reach, test):
+    """Index pairs (i < j) of `boxes` for which `test(a, b)` holds, only looking at boxes whose
+    x ranges are within `reach` of each other (a sweep over x)."""
+    order = sorted(range(len(boxes)), key=lambda i: boxes[i][0])
+    out = []
+    for n, i in enumerate(order):
+        for j in order[n + 1:]:
+            if boxes[j][0] > boxes[i][2] + reach:
+                break
+            if test(boxes[i], boxes[j]):
+                out.append((min(i, j), max(i, j)))
+    return out
+
+
+def _enclosed(cut, metals, side, end):
+    """Some rectangle of `metals` encloses `cut` by `side` on all sides and by `end` on both ends
+    of one axis (the via end cap)."""
+    for m in metals:
+        lr = (cut[0] - m[0], m[2] - cut[2])
+        bt = (cut[1] - m[1], m[3] - cut[3])
+        if min(lr + bt) >= side and (min(lr) >= end or min(bt) >= end):
+            return True
+    return False
+
+
+def drop_redundant_vias(tech, new, pin_boxes, endcap=0):
+    """Drop via arrays that duplicate another of the same net, only when that is provably safe.
+
+    Anaroute routes a net it takes for self-symmetric twice, the second time mirrored about the
+    axis it detected; when that axis is not compatible with the routing grid the mirror image of
+    every via lands a few nm beside the original. The two cut arrays then overlap or sit closer
+    than the cut spacing (V1.a / V1.b), although either one joins the same metal.
+
+    `new` is `new_shapes` ({(layer, datatype): [box]}), `pin_boxes` [(net, layer, rect)]. Cuts of
+    one array are neighbours in a row or column at exactly the cut spacing. Two arrays of the same
+    net and cut layer conflict when a cut of one overlaps or is closer than the spacing to a cut of
+    the other. Per group of conflicting arrays the one with most cuts (then the lowest-left one)
+    is kept and the others are dropped, one by one, when
+      - the connectivity of the metal and pin shapes of their net stays exactly the same without
+        the cut (every shape of it stays connected, through the metal and the remaining cuts), and
+      - every cut of the arrays it conflicts with, which stay, is enclosed by the metal of both
+        its layers as the tech asks (side enclosure, end cap).
+    Metal is never removed. The net comes from the pin shapes the connected shapes touch (Anaroute's
+    GDS has no net names): a group touching no pin, or pins of two nets, is left as it is and so
+    are arrays of different nets. Returns (new without the dropped cuts, messages, {spec: dropped
+    cut boxes}); a conflict that stays gets a warning. The dropped cuts' metal pads stay, and
+    `extract_routing` takes them as pads of the via that stays (it is given the dropped cuts).
+    """
+    layer_of = dict(((la["gds_layer"], la.get("gds_datatype", 0)), la["name"]) for la in tech["layers"])
+    cut_of = dict(((v["gds_layer"], v.get("gds_datatype", 0)), v) for v in tech["vias"])
+    # nodes: (kind "m" metal | "c" cut, layer or cut-layer name, box, net, spec, index in new[spec])
+    nodes = []
+    for net, layer, r in pin_boxes:
+        nodes.append(("m", layer, (r["x1"], r["y1"], r["x2"], r["y2"]), net, None, None))
+    for spec, boxes in new.items():
+        if spec in layer_of:
+            nodes += [("m", layer_of[spec], tuple(b), "", spec, i) for i, b in enumerate(boxes)]
+        elif spec in cut_of:
+            nodes += [("c", cut_of[spec]["name"], tuple(b), "", spec, i) for i, b in enumerate(boxes)]
+    by_via = dict((v["name"], v) for v in tech["vias"])
+    cuts_of = {}
+    for i, n in enumerate(nodes):
+        if n[0] == "c":
+            cuts_of.setdefault(n[1], []).append(i)
+    # conflicting cut pairs per cut layer: overlap, or closer than the spacing
+    conflicts = []
+    for name, idx in cuts_of.items():
+        sp = by_via[name].get("cut_spacing") or 0
+        pairs = _pairs([nodes[i][2] for i in idx], sp,
+                       lambda a, b, sp=sp: _gap2(a, b) < sp * sp)  # fmt: skip
+        conflicts += [(idx[a], idx[b]) for a, b in pairs]
+    if not conflicts:
+        return new, [], {}
+    # connectivity graph of everything: metal touching metal of its layer, cut overlapping metal
+    adj = dict((i, set()) for i in range(len(nodes)))
+    layers = sorted(set(n[1] for n in nodes if n[0] == "m"))
+    for layer in layers:
+        idx = [i for i, n in enumerate(nodes) if n[0] == "m" and n[1] == layer]
+        for a, b in _pairs([nodes[i][2] for i in idx], 0, _touch):
+            adj[idx[a]].add(idx[b])
+            adj[idx[b]].add(idx[a])
+    for name, idx in cuts_of.items():
+        d = by_via[name]
+        for lay in (d["lower"], d["upper"]):
+            mi = [i for i, n in enumerate(nodes) if n[0] == "m" and n[1] == lay]
+            boxes = [nodes[i][2] for i in idx] + [nodes[i][2] for i in mi]
+            for a, b in _pairs(boxes, 0, _overlap):
+                if (a < len(idx)) != (b < len(idx)):
+                    c, m = (idx[a], mi[b - len(idx)]) if a < len(idx) else (idx[b], mi[a - len(idx)])
+                    adj[c].add(m)
+                    adj[m].add(c)
+    comp = {}
+    for i in adj:
+        if i in comp:
+            continue
+        comp[i], stack = i, [i]
+        while stack:
+            for j in adj[stack.pop()]:
+                if j not in comp:
+                    comp[j] = i
+                    stack.append(j)
+    nets = {}
+    for i, n in enumerate(nodes):
+        if n[3]:
+            nets.setdefault(comp[i], set()).add(n[3])
+    members = {}
+    for i, c in comp.items():
+        members.setdefault(c, []).append(i)
+
+    def connected(root, gone):
+        """All metal nodes of the component of `root` stay one piece without the cuts `gone`."""
+        metals = [i for i in members[root] if nodes[i][0] == "m"]
+        seen, stack = {metals[0]}, [metals[0]]
+        while stack:
+            for j in adj[stack.pop()]:
+                if j not in gone and j not in seen:
+                    seen.add(j)
+                    stack.append(j)
+        return all(i in seen for i in metals)
+
+    def arrays_of(cuts, name):
+        """Group `cuts` (node indices) into arrays: aligned neighbours at exactly the spacing."""
+        sp = by_via[name].get("cut_spacing") or 0
+        parent = dict((i, i) for i in cuts)
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        def neighbours(a, b):
+            gx = max(a[0] - b[2], b[0] - a[2])
+            gy = max(a[1] - b[3], b[1] - a[3])
+            return (gx == sp and gy <= 0 and min(a[3], b[3]) - max(a[1], b[1]) > 0) or (
+                gy == sp and gx <= 0 and min(a[2], b[2]) - max(a[0], b[0]) > 0
+            )
+
+        for a, b in _pairs([nodes[i][2] for i in cuts], sp, neighbours):
+            parent[find(cuts[a])] = find(cuts[b])
+        groups = {}
+        for i in cuts:
+            groups.setdefault(find(i), []).append(i)
+        return sorted(groups.values(), key=lambda g: (-len(g), min(nodes[i][2][:2] for i in g)))
+
+    def um(v):
+        return "%g" % (v / float(tech["dbu_per_um"]))
+
+    def where(arr):
+        xs = [nodes[i][2] for i in arr]
+        return "(%s, %s)" % (
+            um((min(b[0] for b in xs) + max(b[2] for b in xs)) // 2),
+            um((min(b[1] for b in xs) + max(b[3] for b in xs)) // 2),
+        )
+
+    gone = set()
+    msgs = []
+    conflicting = set()
+    for a, b in conflicts:
+        conflicting.update((a, b))
+    for name, idx in sorted(cuts_of.items()):
+        d = by_via[name]
+        sp = d.get("cut_spacing") or 0
+        usable = {}
+        for c in set(i for i in idx if i in conflicting):
+            root = comp[c]
+            if len(nets.get(root, ())) == 1:
+                usable.setdefault(root, []).append(c)
+        for root, cs in sorted(usable.items()):
+            net = next(iter(nets[root]))
+            arrays = arrays_of([i for i in members[root] if nodes[i][0] == "c" and nodes[i][1] == name], name)
+            of = {}
+            for k, arr in enumerate(arrays):
+                for i in arr:
+                    of[i] = k
+            clash = dict((k, set()) for k in range(len(arrays)))
+            for a, b in conflicts:
+                if a in of and b in of and of[a] != of[b] and comp[a] == root == comp[b]:
+                    clash[of[a]].add(of[b])
+                    clash[of[b]].add(of[a])
+            kept = set(range(len(arrays)))
+            refused = {}
+            for k in reversed(range(len(arrays))):  # least preferred array first
+                rivals = sorted(r for r in clash[k] if r in kept)
+                if not rivals or k not in kept:
+                    continue
+                arr = arrays[k]
+                reason = None
+                if not connected(root, gone | set(arr)):
+                    reason = "it joins metal that the other array does not"
+                else:
+                    for r in rivals:
+                        for i in arrays[r]:
+                            for lay, side, end in (
+                                (d["lower"], d.get("enclosure_lower") or 0,
+                                 max(d.get("endcap_lower") or 0, endcap)),
+                                (d["upper"], d.get("enclosure_upper") or 0,
+                                 max(d.get("endcap_upper") or 0, endcap)),
+                            ):  # fmt: skip
+                                metals = [nodes[j][2] for j in members[root]
+                                          if nodes[j][0] == "m" and nodes[j][1] == lay]  # fmt: skip
+                                if not _enclosed(nodes[i][2], metals, side, end):
+                                    reason = "the array that stays is not enclosed by %s" % lay
+                if reason:
+                    refused[k] = (reason, rivals[0])
+                    continue
+                gone.update(arr)
+                kept.discard(k)
+                msgs.append("removed a redundant %s array of net %s at %s (%d cut(s)): it overlaps "
+                            "or is closer than the cut spacing (%s um) to the array at %s, which "
+                            "joins the same metal (connectivity and enclosure unchanged)"
+                            % (name, net, where(arr), len(arr), um(sp), where(arrays[rivals[0]])))  # fmt: skip
+            pairs = {}
+            for k, (reason, rival) in sorted(refused.items()):
+                if k in kept and rival in kept:  # the conflict is still there
+                    pairs.setdefault((min(k, rival), max(k, rival)), []).append(reason)
+            for (a, b), reasons in sorted(pairs.items()):
+                msgs.append("warning: %s arrays of net %s at %s and %s overlap or are closer "
+                            "than the cut spacing (%s um) and were left: %s"
+                            % (name, net, where(arrays[a]), where(arrays[b]), um(sp), "; ".join(reasons)))  # fmt: skip
+    if not gone:
+        return new, msgs, {}
+    out, removed = {}, {}
+    drop = dict()
+    for i in gone:
+        drop.setdefault(nodes[i][4], set()).add(nodes[i][5])
+    for spec, boxes in new.items():
+        out[spec] = [b for k, b in enumerate(boxes) if k not in drop.get(spec, ())]
+        if spec in drop:
+            removed[spec] = [b for k, b in enumerate(boxes) if k in drop[spec]]
+    return out, msgs, removed
 
 
 def _cluster_cuts(cuts, spacing):
@@ -1073,7 +1415,7 @@ def _cluster_cuts(cuts, spacing):
     return out
 
 
-def extract_routing(gdspy, tech, place_gds, route_gds, options=None):
+def extract_routing(gdspy, tech, place_gds, route_gds, options=None, new=None, dropped=None):
     """Wires and vias of the routed GDS (shapes absent from the placed GDS), as IR wires and vias.
 
     Anaroute draws each via as its cut(s) with a metal pad per layer, and patches small notches:
@@ -1083,7 +1425,8 @@ def extract_routing(gdspy, tech, place_gds, route_gds, options=None):
     perpendicular wire are snapped to the via centre / the wire's centre line, so the centre
     lines connect the way the metal does.
     """
-    new = new_shapes(gdspy, tech, place_gds, route_gds)
+    if new is None:
+        new = new_shapes(gdspy, tech, place_gds, route_gds)
     layers = dict(((la["gds_layer"], la.get("gds_datatype", 0)), la) for la in tech["layers"])
     cut_defs = dict(((v["gds_layer"], v.get("gds_datatype", 0)), v) for v in tech["vias"])
     vias = []
@@ -1094,8 +1437,13 @@ def extract_routing(gdspy, tech, place_gds, route_gds, options=None):
         if vd is None:
             continue
         slack = max(vd.get("enclosure_lower") or 0, vd.get("enclosure_upper") or 0, endcap) + 5
-        for cx, cy, bb in _cluster_cuts(boxes, vd.get("cut_spacing") or 0):
+        sp = vd.get("cut_spacing") or 0
+        for cx, cy, bb in _cluster_cuts(boxes, sp):
             vias.append({"net": "", "via": vd["name"], "x": cx, "y": cy})
+            # the pad of a dropped (redundant) array next to this via is a pad of it too
+            ghost = [g for g in (dropped or {}).get(spec, []) if _gap2(g, bb) < sp * sp]
+            bb = (min([bb[0]] + [g[0] for g in ghost]), min([bb[1]] + [g[1] for g in ghost]),
+                  max([bb[2]] + [g[2] for g in ghost]), max([bb[3]] + [g[3] for g in ghost]))  # fmt: skip
             pad_box.append((bb[0] - slack, bb[1] - slack, bb[2] + slack, bb[3] + slack))
     tol = 2
     wires, wire_boxes, pads = [], [], []

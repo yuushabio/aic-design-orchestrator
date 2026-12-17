@@ -263,6 +263,47 @@ route. This happens for the native PCell with an odd finger count (ng=3): its ga
 a source strip (the PCell itself has an M1.b violation there), so no pad keeps the 180 nm. The native
 `maze` router reports the same pins ("has no usable access point").
 
+**Grid origin.** Anaroute makes access points only at grid points, so the routing-grid origin
+decides which positions of a pin it can use. The default origin is the lowest pin centre
+(`PnR.findOrigin`, ten grid steps below it). When that leaves pins of multi-pin nets without a via
+landing site, `choose_grid_origin` (`plugin_host.py`) tries the origins within one grid period
+(shifts of 10 nm steps, nearest to the default first: an even number of nm, because the router
+works in half nanometres and mirrors geometry about symmetry axes of integer coordinates, and
+the manufacturing grid is 5 nm) and takes the one with the fewest blocked pins, the nearest to the
+default on a tie; only a strictly smaller count moves it. When the default blocks no pin the origin
+and the output stay exactly as they were. Only pin access decides (the same `pin_access_blockers`
+check, including the single-cut fallback), never routed wirelength or DRC results. The result
+messages say "routing grid origin moved by (dx, dy) nm ... N blocked pin(s) ... -> M". Pins that no
+origin helps stay reported as `unrouted <net>: pin ...: no via landing site`. Example: with the
+`anneal` placer the 290 nm via pad on pin `XM4.G` is at most 175 nm from foreign Metal1 at every
+point of the default grid (rule 180 nm), the pin has legal positions only between the grid points;
+an origin shifted by 10 nm gives it one and net n1 routes (DRC 0, LVS match). Anaroute's own
+symmetry detection (below) is not given the origin, so shifted origins only change which grid
+points exist.
+
+**Redundant via arrays.** `solve(False)` makes Anaroute detect symmetric net pairs and
+self-symmetric nets itself (`DrSymmetry`: the best axis comes from pin centres, the symmetry axis
+option of the host only matters with a symmetry file, which AICDO does not give). A net it takes
+for self-symmetric is routed twice, the second time mirrored about the detected axis. On the
+`magical.ideaplace` placement of ota5t the axis of net n1 is the centre line of one pin (x =
+1650 nm) and the grid points are at 30 nm mod 100, so every mirrored point lands 40 nm beside the
+original: all of n1 is drawn twice (two double-cut Via1 arrays per place, 1370/1780 and 1330/1740,
+Metal1 and Metal2 pads and wires shifted by 40 nm), which gives merged cuts of 230 x 190 nm
+(V1.a) and cuts 40 nm apart (V1.b). The input does not cause it. `drop_redundant_vias` cleans
+the router output up: arrays (cuts that are neighbours at exactly the cut spacing) of one net and
+cut layer whose cuts overlap or are closer than the cut spacing conflict; per group the array with
+most cuts (then the lowest-left one) stays and the others go, one by one, only when the
+connectivity of the pin and metal shapes of the net is identical without them (every shape stays
+connected through metal and remaining cuts) and the arrays that stay are enclosed by the metal of
+both layers (side enclosure and end cap). The net comes from the pin shapes a connected group
+touches; groups with no pin or with pins of two nets, and arrays of different nets, are never
+touched. A conflict that stays gets a "warning: ... arrays of net n at ... were left: reason"
+message, each removal a "removed a redundant Via1 array ..." message. Metal is never removed (the
+pads of a dropped array stay and count as pads of the array that stays), so `Routing.shapes`
+lose only cuts; `vias` is made from the remaining cuts (the `anaroute_via_count` metric stays the
+router's own count), and the doubled wires stay (they are metal, DRC clean, and the `wirelength`
+metric counts both).
+
 ### Measured: ota5t on IHP (KLayout 0.30, IHP deck, density off)
 
 `tests/integration/test_magical_ihp.py`, LVS against native's `netlist_lvs.sp`:
@@ -272,6 +313,17 @@ a source strip (the PCell itself has an M1.b violation there), so no pad keeps t
 | magical create + place (IdeaPlaceEx, HPWL 53.8) + route (Anaroute) | 74.5 | 10 | 0 | 0 | match |
 | native `rows` + `magical.anaroute` | 28.4 | 8 | 0 | 0 | match |
 | native `anneal` + `magical.anaroute` | 20.2 | 9 | 0 | 0 | match |
+| native `magical.ideaplace` + `magical.anaroute` | 33.2 | 5 | 0 | 0 (6: V1.a, V1.b before the via clean-up) | match |
+
+(`aicdo bench --designs ota5 --placers rows,anneal,myplacer,magical.ideaplace --routers maze,magical.anaroute`,
+17.12.26: before and after the grid-origin choice and the via clean-up only two of the eight
+cases change, `anneal` + Anaroute, 1 unrouted net and LVS mismatch -> 0 and match, and
+`magical.ideaplace` + Anaroute, DRC 6 -> 0.) Over 24 more layouts (eight netlists, `rows`,
+`anneal`, `magical.ideaplace`; native devices) the origin moved once (a latch with a blocked gate
+pin: 1 unrouted net and LVS mismatch -> routed and LVS match, with DRC 2 -> 3, the third error an
+oversize V1.a cut of the net that now routes), vias were removed in four layouts (DRC 3 -> 0,
+8 -> 4, 6 -> 0, 3 -> 1), the other 19 are identical; the DRC errors left there are Anaroute's own
+(M1.a width, M2.a, oversize V1.a cuts).
 
 Anaroute takes 1-2 s. For comparison native `rows` + `maze` is 37.7 um and 30 vias, and
 IdeaPlaceEx + `maze` has 1 DRC violation (V2.a).
@@ -353,10 +405,10 @@ netlist (`lvs_params`); the electrical length then follows the deck's convention
 | ota5t, IdeaPlaceEx + Anaroute: unrouted | 0 | 0 |
 | ota5t wire / vias | 74.5 um / 10 | 83.7 um / 19 |
 | ota5t placed bbox | 153 um2 | 255 um2 (larger devices: lattice pitch, rings) |
-| ota5t DRC (default) | 0 | 2 (V1.b, see below) |
+| ota5t DRC (default) | 0 | 0 (2 V1.b before the via clean-up, see below) |
 | ota5t DRC (maximal) | 0 | 0 (the same routed GDS; the maximal deck did not flag the V1.b) |
 | ota5t LVS | match | match |
-| multi-finger OTA (ng 3, 4, 8) DRC / LVS / unrouted | 0 / match / 0 | 1 (V1.a) / match / 0 |
+| multi-finger OTA (all devices ng 3, 4, 8) DRC / LVS / unrouted | 0 / match / 0 | 0, 0, 1 (M2.b) / mismatch (ng 3), match, match / 0 (re-measured 17.12.26; V1.a was reported earlier) |
 | hv MOS (n, p; w 0.3..10 um, l 0.45..2 um, ng 1..5), 16 cells alone, default + maximal | n/a | 0 violations each |
 | rsil / rppd / rhigh (w 0.5..5 um, l 1..10 um, b 0 and 1), 24 cells alone, default + maximal | n/a (rsil, rppd only) | 0 violations each |
 | cmim (1.14 x 1.15 .. 30 x 30 um), 7 cells alone, default + maximal | n/a (not supported) | 0 violations each |
@@ -368,10 +420,15 @@ The two M5.a violations of the mixed flows are a 40 nm Metal5 step: Anaroute's 0
 ends inside the cmim terminal pad but 40 nm off its edge (the pad is 0.9 um, the stub is on the
 router's 100 nm grid); router output, reported, not worked around.
 
-The remaining violations are in Anaroute's output: two Via1 cuts 0.04 um apart in one via
-(V1.b), a 0.22 x 0.19 um cut (V1.a). They show up because the port's pins are long horizontal
-bars that take multi-cut vias; the native pins are short strips that cannot. The devices are clean,
-the routed result is not always, which is why `native` stays the default. Changing the
+The V1.b of the ota5t flow (two Via1 cuts 0.04 um apart in one via) was the mirrored duplicate of
+a self-symmetric net, see "Redundant via arrays" above: the clean-up removes it (ota5t: 1 V1.b
+before, 0 after; 2 were listed earlier), and the same removal clears the
+overlapping arrays of the native-device layouts. What is left on this path is Anaroute's own:
+single cuts it draws wider than 190 nm (V1.a: 270, 280, 290 and 350 nm x 190 nm in the layouts
+measured; one rectangle in its GDS, not two arrays, so there is nothing redundant to drop), and
+Metal2 width / area errors (M2.a, M2.b) on the port's long bars. The port's pins are long
+horizontal bars that take multi-cut vias; the native pins are short strips that cannot. The devices
+are clean, the routed result is not always, which is why `native` stays the default. Changing the
 VIARULE spacing in `plugin_host.write_lef` made it worse (not understood, left alone).
 
 ## Per-PDK profiles and SKY130A
