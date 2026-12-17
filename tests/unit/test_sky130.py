@@ -157,7 +157,7 @@ def test_via_pads_follow_the_lef_enclosures_and_minimum_area() -> None:
     assert len(pads) == 1
     w, h = pads[0]["x2"] - pads[0]["x1"], pads[0]["y2"] - pads[0]["y1"]
     assert w * h >= 83000  # met1 area rule; 0.03 side enclosure around the 0.17 cut
-    assert w % 10 == 0 and pads[0]["x1"] % 5 == 0  # half sizes stay on the 5 nm grid
+    assert all(pads[0][k] % 5 == 0 for k in ("x1", "y1", "x2", "y2"))  # edges on the 5 nm grid
     assert all(b.get("net") == "out" for b in boxes)
     assert geo.close_spacing(p.tech)["68:20"] == 140 and "67:20" not in geo.close_spacing(p.tech)
     # labels: datatype 5 (li1 label) and only port nets with label_ports_only

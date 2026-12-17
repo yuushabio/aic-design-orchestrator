@@ -162,9 +162,15 @@ def close_spacing(tech: Tech) -> dict[str, int]:
 
 
 def _extend_via_pads(
-    problem: RoutingProblem, boxes: list[dict[str, Any]], pads: list[tuple[int, RoutingLayer]]
+    problem: RoutingProblem,
+    boxes: list[dict[str, Any]],
+    pads: list[tuple[int, RoutingLayer]],
+    warnings: list[str] | None = None,
 ) -> None:
-    """Lengthen small pads along their track, preserving clearance to existing metal."""
+    """Lengthen small pads along their track, preserving clearance to existing metal.
+
+    A pad that no extension leaves clear stays as it is; when the same-net metal it touches does
+    not reach the layer minimum area either, a warning is added to `warnings`."""
     grid = max(problem.tech.manufacturing_grid, 1)
     pin_nets = {(r.instance, r.pin): n.name for n in problem.nets for r in n.pins}
     for idx, layer in pads:
@@ -194,6 +200,53 @@ def _extend_via_pads(
             if _pad_extension_clear(grown, obstacles, layer.spacing):
                 boxes[idx] = grown
                 break
+        else:
+            area = _connected_area(boxes, idx)
+            if warnings is not None and area < layer.min_area:
+                scale = problem.tech.dbu_per_um
+                cx, cy = (pad["x1"] + pad["x2"]) / 2 / scale, (pad["y1"] + pad["y2"]) / 2 / scale
+                warnings.append(
+                    f"warning: via pad of net {pad.get('net')} on {layer.name} at "
+                    f"({cx:g}, {cy:g}) um stays below the minimum area "
+                    f"({area / scale**2:g} < {layer.min_area / scale**2:g} um2): "
+                    "no clear extension"
+                )
+
+
+def _connected_area(boxes: list[dict[str, Any]], idx: int) -> int:
+    """Union area of the boxes of one layer and net that touch box `idx`, directly or through
+    each other."""
+    start = boxes[idx]
+    same = [
+        b for b in boxes
+        if (b["l"], b["d"], b.get("net")) == (start["l"], start["d"], start.get("net"))
+    ]  # fmt: skip
+    group = [start]
+    rest = [b for b in same if b is not start]
+    grew = True
+    while grew:
+        grew = False
+        for b in list(rest):
+            if any(
+                b["x1"] <= g["x2"]
+                and g["x1"] <= b["x2"]
+                and b["y1"] <= g["y2"]
+                and g["y1"] <= b["y2"]
+                for g in group
+            ):
+                group.append(b)
+                rest.remove(b)
+                grew = True
+    xs = sorted({v for g in group for v in (g["x1"], g["x2"])})
+    ys = sorted({v for g in group for v in (g["y1"], g["y2"])})
+    area = 0
+    for x1, x2 in zip(xs, xs[1:], strict=False):
+        for y1, y2 in zip(ys, ys[1:], strict=False):
+            if any(
+                g["x1"] <= x1 and x2 <= g["x2"] and g["y1"] <= y1 and y2 <= g["y2"] for g in group
+            ):
+                area += (x2 - x1) * (y2 - y1)
+    return area
 
 
 def _pad_extension_clear(
@@ -209,13 +262,18 @@ def _pad_extension_clear(
 
 
 def routing_shapes(
-    problem: RoutingProblem, routing: Routing, ports: list[str] | None = None
+    problem: RoutingProblem,
+    routing: Routing,
+    ports: list[str] | None = None,
+    warnings: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Boxes and pin labels for the assemble script.
 
     Wires become boxes (half a width of extension at the ends). A via becomes the cut plus a
     pad on both metals: along the track of the layer a cut plus the endcap enclosure, across it
-    the layer width; pads on the first metal (pin strips) are square.
+    the layer width; pads on the first metal (pin strips) are square. Pads of the other metals
+    below the minimum area are lengthened afterwards where clear; `warnings` collects those that
+    stay short.
     """
     tech = problem.tech
     boxes: list[dict[str, Any]] = []
@@ -280,10 +338,12 @@ def routing_shapes(
             if enc is not None:  # tech LEF enclosures (sky130): side / end-of-line, min area
                 along = cut + 2 * enc[1]
                 across = max(lay.width, cut + 2 * enc[0])
-                if lay.min_area and along * across < lay.min_area:
+                if lname == first and lay.min_area and along * across < lay.min_area:
                     along = -(-lay.min_area // across)
                 g2 = 2 * max(tech.manufacturing_grid, 1)  # keep the half sizes on the grid
                 along, across = _snap_up(along, g2), _snap_up(across, g2)
+                if lname != first and lay.min_area and along * across < lay.min_area:
+                    small_pads.append((len(boxes), lay))  # lengthened later, where clear
             else:
                 along = cut + 2 * endcap
                 across = max(
@@ -314,7 +374,7 @@ def routing_shapes(
                     v.net,
                 )
             )
-    _extend_via_pads(problem, boxes, small_pads)
+    _extend_via_pads(problem, boxes, small_pads, warnings)
     return boxes, _labels(problem, boxes, ports)
 
 

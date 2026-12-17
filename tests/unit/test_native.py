@@ -490,6 +490,60 @@ def test_native_via_pad_meets_lef_minimum_area() -> None:
     assert (pad["x2"] - pad["x1"]) * (pad["y2"] - pad["y1"]) >= layer.min_area
 
 
+def _lef_pad_problem() -> Any:
+    """Routing problem on a tech with LEF enclosures (sky130-like Metal3 pads, minimum area)."""
+    rp = build_routing_problem(diffpair_problem(), Placement(placements=[]), margin=1000)
+    via = next(v for v in rp.tech.vias if v.name == "Via2")
+    via.cut_width, via.enclosure_lower, via.enclosure_upper = 190, 55, 55
+    via.endcap_lower = via.endcap_upper = 60
+    layer = rp.tech.layer("Metal3")
+    layer.spacing, layer.min_area = 300, 240_000
+    return rp, layer
+
+
+def _gap(a: dict[str, Any], b: dict[str, Any]) -> int:
+    dx = max(a["x1"] - b["x2"], b["x1"] - a["x2"], 0)
+    dy = max(a["y1"] - b["y2"], b["y1"] - a["y2"], 0)
+    return int((dx * dx + dy * dy) ** 0.5)
+
+
+def test_native_lef_via_pads_keep_spacing_and_isolated_pad_meets_area() -> None:
+    rp, layer = _lef_pad_problem()
+    routing = Routing(
+        vias=[
+            ViaInst(net="a", via="Via2", x=0, y=0),
+            ViaInst(net="b", via="Via2", x=700, y=0),  # short pads end 390 apart
+            ViaInst(net="c", via="Via2", x=0, y=5000),  # alone
+        ]
+    )
+    warnings: list[str] = []
+    boxes, _ = geo.routing_shapes(rp, routing, warnings=warnings)
+    pads = {b["net"]: b for b in boxes if b["l"] == layer.gds_layer}
+    grid = rp.tech.manufacturing_grid
+    for pad in pads.values():
+        assert (pad["x2"] - pad["x1"]) * (pad["y2"] - pad["y1"]) >= layer.min_area
+        assert all(pad[k] % grid == 0 for k in ("x1", "y1", "x2", "y2"))
+    assert _gap(pads["a"], pads["b"]) >= layer.spacing
+    assert not warnings
+
+
+def test_native_lef_via_pad_warns_when_no_extension_is_clear() -> None:
+    rp, layer = _lef_pad_problem()
+    routing = Routing(
+        vias=[ViaInst(net="a", via="Via2", x=0, y=0)],
+        wires=[
+            Wire(net="w", layer="Metal3", width=300, points=[Point(x=a, y=0), Point(x=b, y=0)])
+            for a, b in ((-2000, -755), (755, 2000))
+        ],
+    )
+    warnings: list[str] = []
+    boxes, _ = geo.routing_shapes(rp, routing, warnings=warnings)
+    pad = next(b for b in boxes if b["l"] == layer.gds_layer and b["net"] == "a")
+    assert pad["x2"] - pad["x1"] == 310  # left as it was
+    assert len(warnings) == 1
+    assert "net a" in warnings[0] and "Metal3" in warnings[0] and "(0, 0)" in warnings[0]
+
+
 def test_width_mismatch_is_an_error_beyond_grid_snap() -> None:
     text = (
         ".subckt t a z\n"

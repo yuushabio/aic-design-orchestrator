@@ -1289,7 +1289,8 @@ class NativeBackend(Backend):
         (run / "routing.json").write_text(json.dumps(routing.model_dump(mode="json"), indent=1))
 
         ctx.progress(0.7, "writing routed GDS")
-        boxes, texts = geo.routing_shapes(rproblem, routing, data.get("ports"))
+        shape_warnings: list[str] = []
+        boxes, texts = geo.routing_shapes(rproblem, routing, data.get("ports"), shape_warnings)
         out = run / "routed.gds"
         await self._assemble(ctx, run, data, problem, placement, out, boxes, texts)
         ref = LayoutRef(
@@ -1302,6 +1303,7 @@ class NativeBackend(Backend):
             f"{len(routing.unrouted)} unrouted net(s)",
             *(f"note: {n}" for n in rproblem.notes),
             *routing.messages,
+            *shape_warnings,
         ]
         arts = [
             self._artifact(out, ArtifactKind.GDS, cell=data["cell"]),

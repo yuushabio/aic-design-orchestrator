@@ -69,11 +69,13 @@ def ctx(tmp: Path, name: str, settings: dict[str, object] | None = None) -> Back
 # ---------------------------------------------------------------- native + KLayout / Magic
 
 
-async def _native(tmp: Path, placer: str) -> tuple[Path, Path, dict[str, object]]:
+async def _native(
+    tmp: Path, placer: str, netlist: Path = OTA, top: str = "ota5t"
+) -> tuple[Path, Path, dict[str, object]]:
     nb = NativeBackend()
     made = await nb.handle(
         "layout.create_from_netlist",
-        CreateFromNetlistRequest(netlist_path=str(OTA), name="ota5t", top="ota5t"),
+        CreateFromNetlistRequest(netlist_path=str(netlist), name=top, top=top),
         ctx(tmp, "create"),
     )
     assert made.ok, made.messages
@@ -123,6 +125,47 @@ async def test_native_ota5_klayout_drc_and_lvs(tmp_path: Path, placer: str) -> N
         f"native {placer}: wire {metrics['wirelength_um']} um, {metrics['vias']} vias, "
         "DRC 0, LVS match"
     )
+
+
+OTA_TEMPLATE = """* ota_5t template as `design new -t ota_5t --pdk sky130A` writes it
+.subckt ota_5t inp inn out vb VDD VSS
+XM1 n1 inp tail VSS sky130_fd_pr__nfet_01v8 w=2.5 l=0.5 nf=2 mult=1
+XM2 out inn tail VSS sky130_fd_pr__nfet_01v8 w=2.5 l=0.5 nf=2 mult=1
+XM3 n1 n1 VDD VDD sky130_fd_pr__pfet_01v8 w=5 l=0.5 nf=2 mult=1
+XM4 out n1 VDD VDD sky130_fd_pr__pfet_01v8 w=5 l=0.5 nf=2 mult=1
+XM5 tail vb VSS VSS sky130_fd_pr__nfet_01v8 w=2.5 l=1 nf=2 mult=1
+.ends ota_5t
+"""
+
+
+@needs_pdk
+@pytest.mark.requires_klayout
+@pytest.mark.slow
+@pytest.mark.skipif(shutil.which("klayout") is None, reason="no klayout")
+async def test_native_ota_template_rows_klayout_drc_and_lvs(tmp_path: Path) -> None:
+    """Via pads on met3 were lengthened to the minimum area without a clearance check, which put
+    the pads of two nets 110 nm apart (m3.2, 300 nm) on this sizing with the rows placer."""
+    net = tmp_path / "ota_5t.sp"
+    net.write_text(OTA_TEMPLATE)
+    gds, lvs_net, _ = await _native(tmp_path, "rows", net, "ota_5t")
+    kb = KLayoutBackend()
+    drc = await kb.handle(
+        "verify.drc",
+        DrcRequest(layout_path=str(gds), cell="ota_5t", out_dir=str(tmp_path / "drc")),
+        ctx(tmp_path, "drc"),
+    )
+    assert drc.ok and drc.violations == 0, (drc.categories, drc.messages)  # type: ignore[attr-defined]
+    lvs = await kb.handle(
+        "verify.lvs",
+        LvsRequest(
+            layout_path=str(gds),
+            cell="ota_5t",
+            netlist_path=str(lvs_net),
+            out_dir=str(tmp_path / "lvs"),
+        ),
+        ctx(tmp_path, "lvs"),
+    )
+    assert lvs.ok and lvs.match is True, lvs.messages  # type: ignore[attr-defined]
 
 
 @needs_pdk
