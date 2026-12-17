@@ -140,8 +140,12 @@ def _key(params: Mapping[str, ParamValue], name: str) -> str | None:
     return next((k for k in params if k.lower() == name), None)
 
 
-def _uses_m(d: Device) -> bool:
-    """True when a parameter expression of the line mentions the name ``m``."""
+def uses_m(d: Device) -> bool:
+    """True when a parameter expression of the line mentions the name ``m`` (``m=m``, ``'2*m'``).
+
+    Shared with the netlist standardizer (`ir.netlist_convert`): a block whose lines use ``m``
+    applies its call's ``m`` itself; any other block is multiplied by it.
+    """
     for v in d.params.values():
         if isinstance(v, str):
             for t in _TOKEN.finditer(v):
@@ -150,18 +154,26 @@ def _uses_m(d: Device) -> bool:
     return False
 
 
+def multiplier_value(v: object) -> int | None:
+    """``v`` as a positive integer multiplier, or None when it is not one."""
+    if isinstance(v, bool) or not isinstance(v, int | float) or v < 1 or abs(v - round(v)) > 1e-9:
+        return None
+    return round(v)
+
+
 def _call_multiplier(d: Device, path: str, child: str, env: Mapping[str, ParamValue]) -> int:
     """The positive integer ``m`` written on the call ``d`` of ``child`` (1 when it has none)."""
     key = _key(d.params, "m")
     if key is None:
         return 1
     v = eval_param(d.params[key], env)
-    if isinstance(v, bool) or not isinstance(v, int | float) or v < 1 or abs(v - round(v)) > 1e-9:
+    mv = multiplier_value(v)
+    if mv is None:
         raise FlattenError(
             f"{path}: multiplier {key}={d.params[key]!r} on the call of {child} is not a "
             "positive integer"
         )
-    return round(v)
+    return mv
 
 
 def _apply_multiplier(params: dict[str, ParamValue], path: str, mult: int) -> None:
@@ -213,7 +225,7 @@ def _expand(
                 )
             path = f"{prefix}{d.name}"
             cm = _call_multiplier(d, path, child.name, env)
-            uses = [_uses_m(c) for c in child.devices]
+            uses = [uses_m(c) for c in child.devices]
             if any(uses):
                 if not all(uses) and cm > 1:
                     raise FlattenError(

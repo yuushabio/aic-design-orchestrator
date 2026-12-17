@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 
 from aicdo.ir.expr import ExprError, evaluate
+from aicdo.ir.flatten import multiplier_value, uses_m
 from aicdo.ir.netlist import (
     Device,
     Netlist,
@@ -321,16 +322,49 @@ class _Converter:
                 out[key.lower()] = val if isinstance(val, str) else float(val)
         return out
 
+    def _call_multiplier(
+        self, dev: Device, child: Netlist, scope: Mapping[str, ParamValue], where: str
+    ) -> int | None:
+        """The positive integer `m` written on the call `dev` of `child` (None: it has no `m`).
+
+        Raises `ConvertError` naming the instance when `m` is not a positive integer or cannot be
+        evaluated (the devices inside cannot be multiplied by it).
+        """
+        key = next((k for k in dev.params if k.lower() == "m"), None)
+        if key is None:
+            return None
+        try:
+            value = evaluate(dev.params[key], scope)
+        except ExprError as exc:
+            raise ConvertError(
+                f"{where}{dev.name}: multiplier {key}={dev.params[key]!r} on the call of "
+                f"{child.name} cannot be evaluated ({exc})"
+            ) from None
+        cm = multiplier_value(value)
+        if cm is None:
+            raise ConvertError(
+                f"{where}{dev.name}: multiplier {key}={dev.params[key]!r} on the call of "
+                f"{child.name} is not a positive integer"
+            )
+        return cm
+
     def _child_scope(
         self,
         dev: Device,
         child: Netlist,
         scope: Mapping[str, ParamValue],
-        mult: float,
         where: str,
-    ) -> tuple[dict[str, ParamValue], float]:
-        """Instance values > the subcircuit's `PARAMS:` defaults > the enclosing scope."""
+        m_value: int | None,
+    ) -> dict[str, ParamValue]:
+        """Instance values > the subcircuit's `PARAMS:` defaults > the enclosing scope.
+
+        `m_value` is what the name `m` means inside: the call's `m` when the block applies it
+        itself, 1 when it was already multiplied into the devices (so a nested `m=m` or `m` in an
+        expression does not count it again), None when the call has no `m` (the inherited or
+        default `m` stays).
+        """
         inst = {k.lower(): v for k, v in dev.params.items()}
+        inst.pop("m", None)
         new: dict[str, ParamValue] = dict(scope)
         for key, default in child.params.items():
             low = key.lower()
@@ -346,14 +380,12 @@ class _Converter:
                 )
         for key, val in inst.items():
             try:
-                value = evaluate(val, scope)
+                new[key] = evaluate(val, scope)  # CDL: visible in the subcircuit's body
             except ExprError as exc:
                 self.warn(f"{where}{dev.name}: parameter {key}={val!r} not evaluated ({exc})")
-                continue
-            if key == "m":  # the instance multiplier; the body may read it as a parameter too
-                mult *= value
-            new[key] = value  # CDL: an instance parameter is visible in the subcircuit's body
-        return new, mult
+        if m_value is not None:
+            new["m"] = float(m_value)
+        return new
 
     # ------------------------------------------------------------ expansion
 
@@ -396,7 +428,21 @@ class _Converter:
                             f"of {child.name}"
                         )
                     cmap = {p.lower(): n for p, n in zip(child.ports, nets, strict=False)}
-                    cscope, cmult = self._child_scope(dev, child, scope, mult, where)
+                    cm = self._call_multiplier(dev, child, scope, where)
+                    cmult, m_value = mult, None
+                    if cm is not None:
+                        uses = [uses_m(c) for c in child.devices]
+                        if any(uses):  # the block applies its call's m itself
+                            if not all(uses) and cm > 1:
+                                raise ConvertError(
+                                    f"{where}{dev.name}: m={cm} on the call of {child.name}, "
+                                    "whose lines use m in some devices and not in others: "
+                                    "cannot tell what m multiplies"
+                                )
+                            m_value = cm
+                        else:
+                            cmult, m_value = mult * cm, 1
+                    cscope = self._child_scope(dev, child, scope, where, m_value)
                     self.inlined += 1
                     self.expand(child, full, cmap, cscope, cmult, (*stack, model), lines)
                 continue

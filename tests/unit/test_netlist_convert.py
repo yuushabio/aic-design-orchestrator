@@ -395,3 +395,113 @@ def test_netlist_for_canvas_writes_every_primitive_as_its_lvs_card(tmp_path: Pat
     assert ".subckt canvas" in out.lower()
     for card in ("MM1 ", "RR1 ", "CC1 "):
         assert card in out
+
+
+# ------------------------------------------------ the multiplier m on a subcircuit call
+
+_LEAF = "XM1 d g s b sg13_lv_nmos w=2u l=0.5u ng=2 m={m}\n"
+
+
+def _top(*blocks: str, call: str) -> str:
+    return "".join(blocks) + f".subckt top d g s b\n{call}\n.ends\n"
+
+
+def _std_m(text: str) -> list[float]:
+    """The effective m of every device of the standardized netlist, in order."""
+    res = standardize(text, pdk="ihp-sg13g2", top="top")
+    nl = parse_spice(res.text)
+    top = nl.find_subckt("top")
+    assert top is not None
+    return [float(d.params.get("m", 1)) for d in top.devices]
+
+
+def _flat_m(text: str) -> list[float]:
+    from aicdo.ir.flatten import flatten, library
+
+    return [float(d.params.get("m", 1)) for d in flatten(library(text), "top").devices]
+
+
+NESTED = _top(
+    ".subckt cell d g s b\n" + _LEAF.format(m=2) + ".ends\n",
+    ".subckt mid d g s b\nXC d g s b cell m=3\n.ends\n",
+    call="X1 d g s b mid m=5",
+)
+PASS_THROUGH = _top(
+    ".subckt blk d g s b PARAMS: m=1\n" + _LEAF.format(m="m") + ".ends\n",
+    call="X1 d g s b blk m=3",
+)
+DECLARED_UNUSED = _top(
+    ".subckt blk d g s b PARAMS: m=1\n" + _LEAF.format(m=2) + ".ends\n",
+    call="X1 d g s b blk m=3",
+)
+UNDECLARED_USED = _top(
+    ".subckt blk d g s b\n" + _LEAF.format(m="m") + ".ends\n",
+    call="X1 d g s b blk m=3",
+)
+UNDECLARED_EXPR = _top(
+    ".subckt blk d g s b\n" + _LEAF.format(m="'2*m'") + ".ends\n",
+    call="X1 d g s b blk m=3",
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (NESTED, [30.0]),
+        (PASS_THROUGH, [3.0]),
+        (DECLARED_UNUSED, [6.0]),
+        (UNDECLARED_USED, [3.0]),
+        (UNDECLARED_EXPR, [6.0]),
+    ],
+)
+def test_standardize_and_flatten_agree_on_the_effective_m(text: str, expected: list[float]) -> None:
+    assert _std_m(text) == expected
+    assert _flat_m(text) == expected
+
+
+def test_multiplier_applied_outside_is_not_counted_again_in_nested_blocks() -> None:
+    # outer does not use m (multiplied in: 2); the nested block reads m=m with no m on its call:
+    # the inherited scope must not hand it the already applied 2 a second time
+    text = _top(
+        ".subckt inner d g s b\n" + _LEAF.format(m="m") + ".ends\n",
+        ".subckt outer d g s b\nXI d g s b inner\n.ends\n",
+        call="X1 d g s b outer m=2",
+    )
+    assert _std_m(text) == [2.0]
+
+
+def test_inherited_parameters_still_reach_nested_blocks() -> None:
+    text = _top(
+        ".subckt inner d g s b\nXM1 d g s b sg13_lv_nmos w=wf l=0.5u ng=2 m=1\n.ends\n",
+        ".subckt outer d g s b PARAMS: wf=1u\nXI d g s b inner\n.ends\n",
+        call="X1 d g s b outer m=4 wf=3u",
+    )
+    res = standardize(text, pdk="ihp-sg13g2", top="top")
+    (d,) = parse_spice(res.text).find_subckt("top").devices  # type: ignore[union-attr]
+    assert d.params["m"] == 4 and d.params["w"] == pytest.approx(3e-6)
+
+
+def test_a_call_without_m_keeps_the_leaf_m() -> None:
+    text = _top(".subckt blk d g s b\n" + _LEAF.format(m=2) + ".ends\n", call="X1 d g s b blk")
+    assert _std_m(text) == [2.0]
+
+
+@pytest.mark.parametrize("m", ["0", "1.5", "-2", "foo"])
+def test_bad_call_multiplier_is_a_convert_error_naming_the_instance(m: str) -> None:
+    text = _top(
+        ".subckt blk d g s b\n" + _LEAF.format(m=1) + ".ends\n", call=f"XA d g s b blk m={m}"
+    )
+    with pytest.raises(ConvertError, match=r"XA.*m=.*blk"):
+        standardize(text, pdk="ihp-sg13g2", top="top")
+
+
+def test_m_used_by_only_some_lines_with_m_above_one_is_an_error() -> None:
+    blk = (
+        ".subckt blk d g s b\n"
+        + _LEAF.format(m="m")
+        + "XM2 d g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=1\n.ends\n"
+    )
+    with pytest.raises(ConvertError, match=r"XA.*some devices"):
+        standardize(_top(blk, call="XA d g s b blk m=2"), pdk="ihp-sg13g2", top="top")
+    # m=1 is harmless
+    assert _std_m(_top(blk, call="XA d g s b blk m=1")) == [1.0, 1.0]
