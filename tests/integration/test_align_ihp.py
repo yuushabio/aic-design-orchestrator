@@ -138,3 +138,66 @@ async def test_create_current_mirror_and_odd_cap(tmp_path: Path) -> None:
     )
     assert res.ok, res.messages
     assert "even plate side" in " ".join(res.messages)
+
+
+_BLK = (
+    ".subckt blk d1 d2 g1 g2 s vss m=1\n"
+    "xm0 d1 g1 s vss sg13_lv_nmos w=1.04u l=0.13u nf=2 m={m}\n"
+    "xm1 d2 g2 s vss sg13_lv_nmos w=1.04u l=0.13u nf=2 m={m}\n.ends blk\n"
+)
+_TOP = ".subckt top d1 d2 g1 g2 s vss\nx1 d1 d2 g1 g2 s vss blk m={n}\n.ends top\n"
+
+
+async def test_m_on_a_call_is_refused_in_every_entry_point(tmp_path: Path) -> None:
+    """ALIGN drops m on a call without a word: refused before it runs (m=1 still works)."""
+    from aicdo.ops.catalogue import CreateFromNetlistRequest, NetlistAnalyzeRequest
+
+    be = AlignBackend()
+    bad = _BLK.format(m=1) + _TOP.format(n=3)
+    good = _BLK.format(m=1) + _TOP.format(n=1)
+    want = "x1: m=3 on the call of blk"
+
+    spec = CellSpec(name="top", pdk="ihp-sg13g2", netlist=Netlist.from_spice(bad), top="top")
+    res = await be.handle("generator.generate", GenerateRequest(spec=spec), _ctx(tmp_path, "g"))
+    assert not res.ok and want in res.messages[0], res.messages
+
+    res = await be.handle(
+        "layout.create_from_netlist",
+        CreateFromNetlistRequest(netlist_text=bad, name="top", top="top"),
+        _ctx(tmp_path, "c"),
+    )
+    assert not res.ok and want in res.messages[0], res.messages
+
+    res = await be.handle(
+        "netlist.analyze", NetlistAnalyzeRequest(netlist_text=bad, top="top"), _ctx(tmp_path, "a")
+    )
+    assert not res.ok and want in res.messages[0], res.messages
+
+    res = await be.handle(
+        "layout.create_from_netlist",
+        CreateFromNetlistRequest(netlist_text=good, name="top", top="top"),
+        _ctx(tmp_path, "c1"),
+    )
+    assert res.ok, res.messages
+    res = await be.handle(
+        "netlist.analyze", NetlistAnalyzeRequest(netlist_text=good, top="top"), _ctx(tmp_path, "a1")
+    )
+    assert res.ok, res.messages
+
+
+async def test_pass_through_m_builds_a_primitive_per_value(tmp_path: Path) -> None:
+    """A block that declares m and hands it on (m=m) is applied by ALIGN: allowed."""
+    import json
+
+    from aicdo.ops.catalogue import CreateFromNetlistRequest
+
+    text = _BLK.format(m="m") + _TOP.format(n=3)
+    res = await AlignBackend().handle(
+        "layout.create_from_netlist",
+        CreateFromNetlistRequest(netlist_text=text, name="top", top="top"),
+        _ctx(tmp_path, "c"),
+    )
+    assert res.ok, res.messages
+    prims = next(tmp_path.rglob("2_primitives/__primitives__.json"))
+    values = {v["parameters"]["M1"]["M"] for v in json.loads(prims.read_text()).values()}
+    assert values == {"3"}

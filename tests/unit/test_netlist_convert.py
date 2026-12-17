@@ -397,6 +397,21 @@ def test_netlist_for_canvas_writes_every_primitive_as_its_lvs_card(tmp_path: Pat
         assert card in out
 
 
+def test_netlist_for_canvas_applies_the_m_of_a_call(tmp_path: Path) -> None:
+    """The AICL / ANALACE LVS reference is flattened with `ir.flatten.flatten`, which applies m."""
+    from aicdo.backends.aicl.shared import netlist_for_canvas
+    from aicdo.ops.catalogue import LvsRequest
+
+    net = tmp_path / "ota.sp"
+    net.write_text(
+        ".subckt cell a b vss\nXM1 a b vss vss sg13_lv_nmos w=1u l=0.13u ng=1 m=2\n.ends\n"
+        ".subckt ota a b vss\nX1 a b vss cell m=3\n.ends\n"
+    )
+    req = LvsRequest(layout_path="x.gds", netlist_path=str(net), top="ota", pdk="ihp-sg13g2")
+    out = Path(netlist_for_canvas(req, "canvas", tmp_path / "run") or "").read_text()
+    assert out.lower().count("m=6") == 1 and "m=2" not in out
+
+
 # ------------------------------------------------ the multiplier m on a subcircuit call
 
 _LEAF = "XM1 d g s b sg13_lv_nmos w=2u l=0.5u ng=2 m={m}\n"
@@ -505,3 +520,39 @@ def test_m_used_by_only_some_lines_with_m_above_one_is_an_error() -> None:
         standardize(_top(blk, call="XA d g s b blk m=2"), pdk="ihp-sg13g2", top="top")
     # m=1 is harmless
     assert _std_m(_top(blk, call="XA d g s b blk m=1")) == [1.0, 1.0]
+
+
+def test_apply_call_multipliers_folds_the_card_multiplier_into_m() -> None:
+    """sky130 devices spell the multiplier `mult` (`mf` for a MIM cap); KLayout's reader only
+    applies `m`, so a flattened reference carries the product in `m`, once."""
+    from aicdo.ir.netlist_convert import apply_call_multipliers
+    from aicdo.pdks.model import load_pdk
+
+    cards = load_pdk("sky130A").device_cards
+    text = (
+        ".subckt cell d g s b\nXM1 d g s b sky130_fd_pr__nfet_01v8 w=1u l=150n nf=1 mult=2\n"
+        "XM2 d g s b sky130_fd_pr__nfet_01v8 w=1u l=150n nf=1\n.ends\n"
+        ".subckt top d g s b\nX1 d g s b cell m=3\n.ends\n"
+    )
+    out, calls = apply_call_multipliers(text, "top", cards)
+    assert [(c.path, c.m) for c in calls] == [("X1", 3)]
+    lines = [ln.lower() for ln in out.splitlines() if "sky130_fd_pr" in ln]
+    assert "m=6" in lines[0] and "mult" not in lines[0]
+    assert "m=3" in lines[1] and "mult" not in lines[1]
+
+
+def test_apply_call_multipliers_keeps_the_outside_text_and_is_a_noop_without_m() -> None:
+    from aicdo.ir.netlist_convert import apply_call_multipliers
+    from aicdo.pdks.model import load_pdk
+
+    cards = load_pdk("ihp-sg13g2").device_cards
+    plain = ".subckt c d g s b\nXM1 d g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=1\n.ends\n"
+    top = ".subckt top d g s b\nX1 d g s b c m=2\n.ends\n"
+    same = apply_call_multipliers(plain + top.replace("m=2", "m=1"), "top", cards)
+    assert same == (plain + top.replace("m=2", "m=1"), [])
+    out, calls = apply_call_multipliers(
+        "* title\n.include models.lib\n.param k=2\n+ j=3\n" + plain + top + ".end\n", "top", cards
+    )
+    assert len(calls) == 1
+    assert out.splitlines()[:4] == ["* title", ".include models.lib", ".param k=2", "+ j=3"]
+    assert out.rstrip().endswith(".end") and ".subckt c " not in out

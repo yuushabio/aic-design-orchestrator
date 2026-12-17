@@ -237,6 +237,15 @@ one error):
   (`width % 2`), so each side (after the `m` fold) is snapped to the nearest even nm with a
   warning (4.665u -> 4.664u, -0.043% area); the LVS netlist keeps the real size. `netlist_lvs.sp` keeps the real device (`w`, `l`, `m`, body node), so LVS still
   reports a layout that does not contain the real poly resistor.
+- **`m` on a subcircuit call is refused.** ALIGN reads `m` on a device but drops it on a call of a
+  block and lays out one copy, without a warning. `generator.generate`, `layout.create_from_netlist`,
+  `netlist.analyze` and the `align.topology` finder stop before running ALIGN when a call reachable
+  from the top has an effective `m` above 1 (`x1: m=3 on the call of blk. ...`): write that many
+  separate calls on the same nets. A call of an abstract block counts too. The one form ALIGN does
+  apply, checked on the real tool: a block that declares `m` and passes it on bare (`m=m` on every
+  line, also through nested blocks); it builds a primitive per value of `m` (a block called with
+  `m=2` and `m=3` gets two variants). `m` as an expression (`'2*m'`), `m` used but not declared, or
+  used on only some lines is refused. The netlist is never rewritten (`ir.flatten.multiplied_calls`).
 - IHP resistors (`rppd`, `rsil`, `rhigh`) are written with a third body node
   (`XR0 a b VSS rppd ...`) but the fork's model has two pins (`PLUS`, `MINUS`; ALIGN asserts on a
   third net). `prepare_netlist` drops the body node for ALIGN with one warning per device naming

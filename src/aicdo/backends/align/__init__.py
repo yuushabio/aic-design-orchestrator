@@ -13,7 +13,7 @@ import json
 import re
 import shutil
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,8 @@ from aicdo.ir.cellspec import (
     PlacementStyle,
     matching_group_notes,
 )
+from aicdo.ir.flatten import FlattenError, multiplied_calls
+from aicdo.ir.flatten import library as subckt_library
 from aicdo.ir.layoutref import LayoutRef
 from aicdo.ir.netlist import Netlist, parse_spice, write_spice
 from aicdo.ir.physical import TechError, tech_from_pdk
@@ -149,6 +151,57 @@ _PDK_ALIASES = {
 
 class AlignError(Exception):
     pass
+
+
+def _device_models(pdk_dir: Path) -> Callable[[str], bool]:
+    """Says whether an X call's model is a device (its `m` is the device's own multiplier): a
+    model of the ALIGN PDK, of the IHP / sky130 device cards or of the mock-PDK mapping."""
+    known = set(mapping.pdk_models(pdk_dir))
+    pats: list[re.Pattern[str]] = [ihp._MODEL_RE]
+    if (rules := ihp.rules_for_dir(pdk_dir)) is not None:
+        pats.append(rules.model_re)
+    for name in ("ihp-sg13g2", "sky130A"):
+        try:
+            desc = load_pdk(name)
+        except (FileNotFoundError, ValueError):
+            continue
+        pats += [re.compile(c.models, re.IGNORECASE) for c in desc.device_cards]
+        known |= {d.model.lower() for d in desc.devices}
+    for d in modelmap.DIALECTS.values():
+        known |= {d.nmos.lower(), d.pmos.lower(), *map(str.lower, d.nmos_aliases + d.pmos_aliases)}
+    return lambda model: model.lower() in known or any(p.fullmatch(model) for p in pats)
+
+
+def refuse_multiplied_calls(text: str, top: str, pdk_dir: Path) -> None:
+    """Raise `AlignError` when a call reachable from `top` has an effective `m` above 1.
+
+    ALIGN reads `m` on a device, but on a subcircuit call it drops it without a warning and lays
+    out one copy. The one form it does apply is a block that declares `m` and passes it on bare
+    (`m=m` on every line, also through nested blocks: ALIGN builds a primitive per value of `m`).
+    A call of an abstract block (no definition in the netlist) is refused too. Nothing is
+    rewritten: the netlist needs `m` separate calls on the same nets.
+    """
+    try:
+        subs = subckt_library(text)
+        if top.lower() not in subs:
+            return
+        calls = multiplied_calls(subs, top, _device_models(pdk_dir))
+    except FlattenError as exc:
+        raise AlignError(f"cannot read the multiplier m of a subcircuit call: {exc}") from None
+    except Exception:  # an unparsable netlist is ALIGN's to report
+        return
+    bad = [c for c in calls if not (c.defined and c.forwarded)]
+    if not bad:
+        return
+    parts = [
+        f"{c.path}: m={c.m} on the call of {'abstract block ' if not c.defined else ''}{c.block}"
+        for c in bad
+    ]
+    raise AlignError(
+        "; ".join(parts) + ". ALIGN does not apply the multiplier of a subcircuit call (it lays "
+        "out one copy of the block): write that many separate calls of the block on the same "
+        "nets instead (m on a device, or a block that passes its own m on with m=m, is fine)"
+    )
 
 
 def _norm(name: str) -> str:
@@ -535,6 +588,7 @@ class AlignBackend(Backend):
             msgs = [f"using ALIGN example {req.template!r} (spec constraints ignored)"]
         else:
             text, topnl = self._spec_netlist(spec, top)
+            refuse_multiplied_calls(text, top, pdk_dir)
             msgs = []
             passives = ihp.PassiveMap()
             if (rules := ihp.rules_for_dir(pdk_dir)) is not None:
@@ -726,6 +780,7 @@ class AlignBackend(Backend):
             raise AlignError(str(exc)) from exc
         pdk_dir, msgs = self.pdk_for_analysis(ctx, req.pdk, opts)
         text, wrapped = topology.wrap_flat(text, top)
+        refuse_multiplied_calls(text, top, pdk_dir)
         msgs += [wrapped] if wrapped else []
         if (rules := ihp.rules_for_dir(pdk_dir)) is not None:
             # topology only: rename ng -> nf (IHP) / metres (sky130), skip the width/fin checks
@@ -888,6 +943,7 @@ class AlignBackend(Backend):
                 raise AlignError(f"netlist_path not found: {path}")
             text = path.read_text(errors="replace")
         text, wrapped = topology.wrap_flat(text, top)
+        refuse_multiplied_calls(text, top, pdk_dir)
         if wrapped:
             msgs.append(wrapped)
         source_text = text

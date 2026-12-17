@@ -19,8 +19,9 @@ from aicdo.backends.klayout.scripts import SCRIPT_OPS, build_script
 from aicdo.core import runner
 from aicdo.core.binaries import Located, expand_path, locate_binary, probe_tool
 from aicdo.ir.artifact import Artifact, ArtifactKind
+from aicdo.ir.flatten import FlattenError
 from aicdo.ir.netlist import parse_spice
-from aicdo.ir.netlist_convert import to_lvs_cards
+from aicdo.ir.netlist_convert import apply_call_multipliers, to_lvs_cards
 from aicdo.ops.base import OpRequest, OpResult
 from aicdo.ops.catalogue import (
     AddShapesRequest,
@@ -412,6 +413,35 @@ class KLayoutBackend(Backend):
             f"LVS: {count} {desc.name} device(s) written as {letters} cards for KLayout's reader",
         )
 
+    def _lvs_multiplier(
+        self, netlist: Path, out: Path, stem: str, top: str | None, request: LvsRequest,
+        ctx: BackendContext,
+    ) -> tuple[Path, str] | None:  # fmt: skip
+        """A copy of the reference with the `m` of its subcircuit calls applied to the devices,
+        when a call reachable from `top` has an effective `m` above 1 (KLayout's reader ignores
+        `m` on an X call). None: no such call, the reference is used as it is.
+        Raises `FlattenError` when `m` cannot be applied."""
+        text = netlist.read_text(errors="replace")
+        if top is None or top.lower() not in {n.lower() for n in _SUBCKT.findall(text)}:
+            return None
+        try:
+            desc = self._pdk(ctx, request.pdk)
+        except (FileNotFoundError, ValueError):
+            desc = None
+        cards = desc.device_cards if desc is not None else []
+        models = [d.model for d in desc.devices] if desc is not None else []
+        new, calls = apply_call_multipliers(text, top, cards, models)
+        if not calls:
+            return None
+        copy = out / f"{stem}_m_applied{netlist.suffix or '.sp'}"
+        copy.write_text(new)
+        shown = ", ".join(f"{c.path} ({c.block}) m={c.m}" for c in calls)
+        return (
+            copy,
+            f"LVS: m of {len(calls)} subcircuit call(s) applied to the devices of the reference "
+            f"(KLayout's reader ignores it), hierarchy flattened: {shown}",
+        )
+
     async def _lvs(self, request: LvsRequest, ctx: BackendContext) -> LvsResult:
         deck, err = self._deck("lvs", request, ctx)
         if deck is None or not deck.is_file():
@@ -443,6 +473,23 @@ class KLayoutBackend(Backend):
             netlist = copy
             notes.append(f"LVS: layout top {layout_top} compared as schematic top {target}")
         cell = layout_top or cell
+        try:
+            m_note = self._lvs_multiplier(
+                netlist,
+                out,
+                stem,
+                resolve_schematic_top(netlist.read_text(errors="replace"), cell, wanted),
+                request,
+                ctx,
+            )
+        except FlattenError as exc:
+            return LvsResult(
+                ok=False,
+                messages=[*notes, f"LVS: cannot apply the multiplier m of the reference: {exc}"],
+            )
+        if m_note is not None:
+            netlist, m_msg = m_note
+            notes.append(m_msg)
         card_note = self._lvs_cards(netlist, out, stem, request, ctx)
         if card_note is not None:
             netlist, card_msg = card_note

@@ -396,3 +396,146 @@ async def test_lvs_top_options(
     assert "LVS: layout top LTOP compared as schematic top ota5t" in res.messages
     v = rd_vars(fake.calls[0])
     assert v["topcell"] == "LTOP" and ".subckt LTOP a b" in Path(v["schematic"]).read_text()
+
+
+# ---------------------------------------------------------------- m on a subcircuit call (LVS)
+
+_CELL_M = (
+    ".subckt cell d1 d2 g s b\n"
+    "XM1 d1 g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=1\n"
+    "XM2 d2 g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=1\n"
+    ".ends\n"
+)
+
+
+async def _lvs_reference(
+    monkeypatch: pytest.MonkeyPatch,
+    ctx: BackendContext,
+    tmp_path: Path,
+    text: str,
+    **opts: Any,
+) -> tuple[Any, FakeRun, Path]:
+    ctx.pdk, ctx.pdk_root = "ihp-sg13g2", str(_pdk_with_decks(tmp_path))
+    net = tmp_path / "ref.sp"
+    net.write_text(text)
+    fake = FakeRun()
+    fake.files = {
+        "report": (FIX / "lvs_match.lvsdb").read_text(),
+        "_log": (FIX / "lvs_match.log").read_text(),
+    }
+    patch_run(monkeypatch, fake)
+    res = await KLayoutBackend().handle(
+        "verify.lvs",
+        LvsRequest(layout_path="a.gds", netlist_path=str(net), cell="top", **opts),
+        ctx,
+    )
+    return res, fake, net
+
+
+def _top(call: str) -> str:
+    return _CELL_M + f".subckt top d1 d2 g s b\n{call}\n.ends\n"
+
+
+async def test_lvs_applies_m_of_a_call_to_the_devices(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    text = _top("X1 d1 d2 g s b cell m=3")
+    res, fake, net = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+    assert res.ok and res.match is True
+    schematic = Path(rd_vars(fake.calls[0])["schematic"])
+    body = schematic.read_text().lower()
+    assert schematic != net and net.read_text() == text  # a copy; the original is untouched
+    assert ".subckt cell" not in body and "x1 " not in body  # hierarchy flattened
+    assert body.count("m=3") == 2 and "m=1" not in body  # each device once, not 3*3
+    assert "mx1.m1 d1 g s b sg13_lv_nmos" in body  # and written as the PDK's M cards
+    assert any(
+        "m of 1 subcircuit call(s) applied" in m and "X1 (cell) m=3" in m for m in res.messages
+    )
+
+
+async def test_lvs_nested_m_multiplies_through_the_levels(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    text = (
+        _CELL_M
+        + ".subckt mid d1 d2 g s b\nXC d1 d2 g s b cell m=2\n.ends\n"
+        + ".subckt top d1 d2 g s b\nXB d1 d2 g s b mid m=3\n.ends\n"
+    )
+    _, fake, _ = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+    assert Path(rd_vars(fake.calls[0])["schematic"]).read_text().lower().count("m=6") == 2
+
+
+async def test_lvs_pass_through_m_is_counted_once(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    text = (
+        ".subckt cell d1 d2 g s b m=1\n"
+        "XM1 d1 g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=m\n"
+        "XM2 d2 g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=m\n.ends\n"
+        ".subckt top d1 d2 g s b\nX1 d1 d2 g s b cell m=3\n.ends\n"
+    )
+    _, fake, _ = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+    assert Path(rd_vars(fake.calls[0])["schematic"]).read_text().lower().count("m=3") == 2
+
+
+async def test_lvs_resistor_and_capacitor_get_m(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    text = (
+        ".subckt blk a b c vss\nXR1 a b vss rppd w=1u l=5u m=1\n"
+        "XC1 b c cap_cmim w=10u l=10u m=1\n.ends\n"
+        ".subckt top a b c vss\nX1 a b c vss blk m=2\n.ends\n"
+    )
+    res, fake, _ = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+    body = Path(rd_vars(fake.calls[0])["schematic"]).read_text().lower()
+    assert "rx1.r1 a b vss rppd" in body and "cx1.c1 b c cap_cmim" in body
+    assert body.count("m=2") == 2
+
+
+async def test_lvs_reference_without_a_multiplied_call_is_passed_on_as_it_is(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    for call in ("X1 d1 d2 g s b cell m=1", "X1 d1 d2 g s b cell"):
+        text = _top(call)
+        res, fake, net = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+        assert res.ok and not any("applied" in m for m in res.messages)
+        # only the X -> M card rewrite of the PDK devices happens: the hierarchy stays
+        body = Path(rd_vars(fake.calls[0])["schematic"]).read_text()
+        assert ".subckt cell" in body and call in body
+
+
+@pytest.mark.parametrize(
+    ("call", "why"),
+    [
+        ("X1 d1 d2 g s b nodef m=2", "does not define"),  # no definition in the reference
+        ("X1 d1 d2 g s b cell m=1.5", "not a positive integer"),
+        ("X1 d1 d2 g s b cell m=n", "not a positive integer"),
+    ],
+)
+async def test_lvs_refuses_an_m_it_cannot_apply(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path, call: str, why: str
+) -> None:
+    res, fake, _ = await _lvs_reference(monkeypatch, ctx, tmp_path, _top(call))
+    assert not res.ok and res.match is None
+    assert "cannot apply the multiplier m of the reference" in res.messages[-1]
+    assert "X1" in res.messages[-1] and why in res.messages[-1]
+    assert not fake.calls  # KLayout never ran against a wrong reference
+
+
+async def test_lvs_m_on_a_device_call_is_left_alone(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    text = ".subckt top d g s b\nXM1 d g s b sg13_lv_nmos w=2u l=0.5u ng=2 m=3\n.ends\n"
+    res, fake, _ = await _lvs_reference(monkeypatch, ctx, tmp_path, text)
+    assert res.ok and not any("applied" in m for m in res.messages)
+
+
+async def test_lvs_m_applied_after_the_top_is_renamed(
+    monkeypatch: pytest.MonkeyPatch, ctx: BackendContext, tmp_path: Path
+) -> None:
+    res, fake, _ = await _lvs_reference(
+        monkeypatch, ctx, tmp_path, _top("X1 d1 d2 g s b cell m=3"), options={"layout_top": "LT"}
+    )
+    body = Path(rd_vars(fake.calls[0])["schematic"]).read_text()
+    assert ".subckt LT d1 d2 g s b" in body and body.lower().count("m=3") == 2
+    assert "LVS: layout top LT compared as schematic top top" in res.messages

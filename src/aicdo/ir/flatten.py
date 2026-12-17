@@ -6,6 +6,7 @@ import ast
 import operator
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from aicdo.ir.netlist import Device, Netlist, ParamValue, parse_spice, parse_value
@@ -270,3 +271,85 @@ def _expand(
                     params=params,
                 )
             )
+
+
+@dataclass(frozen=True)
+class MultipliedCall:
+    """A call of a block with an effective multiplier above 1."""
+
+    path: str  #: instance path from the top (``X1``, ``XA.X2``)
+    instance: str  #: the instance name on its own line
+    block: str  #: the called block
+    m: int  #: the multiplier written on this call (evaluated in its context)
+    defined: bool  #: False when the netlist holds no definition of ``block`` (abstract block)
+    forwarded: bool = False  #: the block declares ``m`` and hands it on bare (``m=m``) everywhere
+
+
+def forwards_m(block: Netlist) -> bool:
+    """True when ``block`` declares a parameter ``m`` and every line in it passes it on bare
+    (``m=m``): the call's ``m`` reaches the devices through the block's own parameter."""
+    if _key(block.params, "m") is None or not block.devices:
+        return False
+    for d in block.devices:
+        key = _key(d.params, "m")
+        v = d.params.get(key) if key else None
+        if not (isinstance(v, str) and v.strip().lower() == "m"):
+            return False
+    return True
+
+
+def multiplied_calls(
+    subs: dict[str, Netlist],
+    top: str,
+    is_device: Callable[[str], bool] = lambda model: False,
+) -> list[MultipliedCall]:
+    """Every call reachable from ``top`` whose multiplier ``m`` (evaluated in its context, so
+    ``m=m`` inside a block called with ``m=3`` counts as 3) is an integer above 1.
+
+    A call of a block that ``subs`` defines is followed into the block. A call of a model
+    ``subs`` does not define is a device (m on a device is its own multiplier: not reported) when
+    ``is_device(model)`` says so, otherwise an abstract block: reported with ``defined=False``.
+    A call of a block inside itself (a device named like its wrapper) is not followed.
+    Raises `FlattenError` for an unknown ``top`` or an ``m`` on a call of a block that
+    is not a positive integer (fractional ``m`` on a device is left alone).
+    """
+    root = subs.get(top.lower())
+    if root is None:
+        raise FlattenError(f"subcircuit {top!r} not found")
+    found: list[MultipliedCall] = []
+    env = {k: eval_param(v, {}) for k, v in root.params.items()}
+    _walk_calls(subs, root, "", (root.name.lower(),), env, is_device, found)
+    return found
+
+
+def _walk_calls(
+    subs: dict[str, Netlist],
+    sub: Netlist,
+    prefix: str,
+    stack: tuple[str, ...],
+    env: Mapping[str, ParamValue],
+    is_device: Callable[[str], bool],
+    found: list[MultipliedCall],
+) -> None:
+    for d in sub.devices:
+        if not d.model:
+            continue
+        child = subs.get(d.model.lower())
+        path = f"{prefix}{d.name}"
+        if child is None:
+            if d.kind != "X" or is_device(d.model):
+                continue
+            cm = _call_multiplier(d, path, d.model, env)
+            if cm > 1:
+                found.append(MultipliedCall(path, d.name, d.model, cm, False))
+            continue
+        if child.name.lower() in stack:
+            continue  # a device named like its own wrapper (`.subckt cap_cmim` of a `cap_cmim`)
+        cm = _call_multiplier(d, path, child.name, env)
+        if cm > 1:
+            found.append(MultipliedCall(path, d.name, child.name, cm, True, forwards_m(child)))
+        cenv: dict[str, ParamValue] = {}
+        for k, v in child.params.items():
+            cenv[k] = eval_param(v, {**env, **cenv})
+        cenv.update({k: eval_param(v, env) for k, v in d.params.items()})
+        _walk_calls(subs, child, f"{path}.", (*stack, child.name.lower()), cenv, is_device, found)

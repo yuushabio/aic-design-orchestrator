@@ -9,7 +9,7 @@ import pytest
 from aicdo.backends.native import abstracts as ab
 from aicdo.backends.native import devices as dev
 from aicdo.ir.abstract import AbstractBlock
-from aicdo.ir.flatten import FlattenError, flatten, library
+from aicdo.ir.flatten import FlattenError, flatten, forwards_m, library, multiplied_calls
 from aicdo.ir.netlist import Netlist, parse_spice
 from tests.unit.test_native_abstracts import INV_SP, inv, load  # noqa: F401
 
@@ -175,3 +175,69 @@ def test_nested_abstract_inherits_the_multiplier(inv: AbstractBlock, tmp_path: P
     nl, _ = ab.expand_subckts(circuit, text, frozenset({"inv"}))
     with pytest.raises(ab.AbstractError, match="m=2"):
         ab.check_abstract_multipliers(nl.devices, {"inv": a})
+
+
+# ---------------------------------------------------------------- multiplied_calls
+
+
+def calls(text: str, top: str = "top", **kw: object):  # type: ignore[no-untyped-def]
+    return multiplied_calls(library(text), top, **kw)  # type: ignore[arg-type]
+
+
+def test_multiplied_calls_lists_only_m_above_one() -> None:
+    text = CELL + (
+        ".subckt top d g s b\nX1 d g s b cell m=3\nX2 d g s b cell m=1\nX3 d g s b cell\n.ends\n"
+    )
+    (c,) = calls(text)
+    assert (c.path, c.instance, c.block, c.m, c.defined, c.forwarded) == (
+        "X1", "X1", "cell", 3, True, False,
+    )  # fmt: skip
+
+
+def test_multiplied_calls_follow_nesting_and_paths() -> None:
+    text = (
+        CELL
+        + ".subckt mid d g s b\nXC d g s b cell m=2\n.ends\n"
+        + ".subckt top d g s b\nXB d g s b mid m=4\nXD d g s b mid\n.ends\n"
+    )
+    assert [(c.path, c.block, c.m) for c in calls(text)] == [
+        ("XB", "mid", 4), ("XB.XC", "cell", 2), ("XD.XC", "cell", 2),
+    ]  # fmt: skip
+
+
+def test_multiplied_calls_see_a_pass_through_m() -> None:
+    text = (
+        ".subckt cell d g s b m=1\nXM1 d g s b sg13_lv_nmos w=2u m=m\n.ends\n"
+        ".subckt mid d g s b m=1\nXC d g s b cell m=m\n.ends\n"
+        ".subckt top d g s b\nXB d g s b mid m=3\nXE d g s b mid\n.ends\n"
+    )
+    got = calls(text, is_device=lambda model: model.startswith("sg13"))
+    assert [(c.path, c.m, c.forwarded) for c in got] == [("XB", 3, True), ("XB.XC", 3, True)]
+
+
+def test_forwards_m_needs_the_declaration_and_a_bare_m_on_every_line() -> None:
+    def block(head: str, *lines: str) -> Netlist:
+        return library(f".subckt b a {head}\n" + "\n".join(lines) + "\n.ends\n")["b"]
+
+    assert forwards_m(block("m=1", "XM1 a a a a mod m=m"))
+    assert not forwards_m(block("", "XM1 a a a a mod m=m"))
+    assert not forwards_m(block("m=1", "XM1 a a a a mod m=1"))
+    assert not forwards_m(block("m=1", "XM1 a a a a mod m='2*m'"))
+    assert not forwards_m(block("m=1", "XM1 a a a a mod m=m", "XM2 a a a a mod w=1u"))
+
+
+def test_undefined_block_is_reported_but_a_device_is_not() -> None:
+    text = ".subckt top a b\nXA a b blk m=2\nXM a b nmos_dev m=5\n.ends\n"
+    got = calls(text, is_device=lambda model: model == "nmos_dev")
+    assert [(c.path, c.block, c.m, c.defined) for c in got] == [("XA", "blk", 2, False)]
+    assert [c.block for c in calls(text)] == ["blk", "nmos_dev"]  # no device predicate
+
+
+def test_multiplied_calls_errors() -> None:
+    with pytest.raises(FlattenError, match="not found"):
+        calls(CELL, "nope")
+    bad = CELL + ".subckt top d g s b\nX1 d g s b cell m=1.5\n.ends\n"
+    with pytest.raises(FlattenError, match="X1.*not a positive integer"):
+        calls(bad)
+    # a device named like its wrapper subcircuit is not a recursion here
+    assert calls(".subckt a x\nX1 x a m=2\n.ends\n", "a") == []

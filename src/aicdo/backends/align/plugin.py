@@ -9,7 +9,13 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from aicdo.backends.align import AlignBackend, AlignError, mapping, topology
+from aicdo.backends.align import (
+    AlignBackend,
+    AlignError,
+    mapping,
+    refuse_multiplied_calls,
+    topology,
+)
 from aicdo.backends.base import BackendContext
 from aicdo.ir.cellspec import Constraints
 from aicdo.ir.netlist import Netlist, write_spice
@@ -51,6 +57,7 @@ class AlignTopology(ConstraintFinder):
         raw: dict[str, Any] = {"pdk_dir": opts.pdk_dir} if opts.pdk_dir else {}
         pdk_dir, notes = AlignBackend.pdk_for_analysis(bctx, ctx.pdk, raw)
         top = topology.pick_top(netlist, None)
+        refuse_multiplied_calls(write_spice(netlist), top, pdk_dir)
         text, mapped = mapping.map_to_pdk(write_spice(netlist), pdk_dir)
         notes += mapped
         for note in notes:

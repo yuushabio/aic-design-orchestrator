@@ -27,7 +27,15 @@ from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 
 from aicdo.ir.expr import ExprError, evaluate
-from aicdo.ir.flatten import multiplier_value, uses_m
+from aicdo.ir.flatten import (
+    FlattenError,
+    MultipliedCall,
+    flatten,
+    library,
+    multiplied_calls,
+    multiplier_value,
+    uses_m,
+)
 from aicdo.ir.netlist import (
     Device,
     Netlist,
@@ -869,3 +877,83 @@ def from_lvs_cards(text: str, cards: list[DeviceCardSpec]) -> tuple[str, int]:
                 continue
         out.extend(block)
     return "\n".join(out) + ("\n" if text.endswith("\n") else ""), count
+
+
+_SUBCKT_BLOCK_LINE = re.compile(r"^\s*\.(subckt|ends)\b", re.IGNORECASE)
+
+
+def apply_call_multipliers(
+    text: str,
+    top: str,
+    cards: list[DeviceCardSpec],
+    device_models: Iterable[str] = (),
+) -> tuple[str, list[MultipliedCall]]:
+    """The reference `text` with the multiplier `m` of the calls under `top` applied to the devices.
+
+    An LVS reader that reads a hierarchical reference (KLayout's) ignores the `m` written on a
+    subcircuit call, so a layout with the right number of devices does not match and one with too
+    few does. When a call reachable from `top` has an effective `m` above 1, the hierarchy under
+    `top` is flattened with `m` multiplied into the devices (`ir.flatten.flatten`), through every
+    nesting level, a block that applies its call's `m` itself (`m=m`) counted once. The text
+    outside the subcircuits (title, `.include`, `.global`) is kept. A device whose PDK card names
+    another multiplier than `m` (sky130 `mult`) has it folded into `m`, the only one the reader
+    applies, so it is counted once.
+
+    `cards` and `device_models` say which X calls are devices (their `m` is their own); any other
+    undefined model is an abstract block. Returns (text, the calls with `m` above 1); a reference
+    without such a call comes back as it is. Raises `FlattenError` when an `m` cannot be applied
+    (not a positive integer, a block the reference does not define, a recursive hierarchy).
+    """
+    subs = library(text)
+    if top.lower() not in subs:
+        return text, []
+    pats = [re.compile(c.models, re.IGNORECASE) for c in cards]
+    known = {m.lower() for m in device_models}
+
+    def is_device(model: str) -> bool:
+        return model.lower() in known or any(p.fullmatch(model) for p in pats)
+
+    calls = multiplied_calls(subs, top, is_device)
+    if not calls:
+        return text, []
+    undefined = [c for c in calls if not c.defined]
+    if undefined:
+        raise FlattenError(
+            "; ".join(
+                f"{c.path}: m={c.m} on the call of {c.block}, which the reference does not "
+                "define (the devices m stands for are unknown)"
+                for c in undefined
+            )
+        )
+    flat = flatten(subs, top)
+    for d in flat.devices:
+        card = next((c for c in cards if d.model and re.fullmatch(c.models, d.model, re.I)), None)
+        key = (card.multiplier or "m").lower() if card else "m"
+        if key == "m":
+            continue
+        k = next((k for k in d.params if k.lower() == key), None)
+        own = d.params.get(k) if k else None
+        if k is None or isinstance(own, bool) or not isinstance(own, int | float):
+            continue
+        mk = next((k2 for k2 in d.params if k2.lower() == "m"), "m")
+        m_now = d.params.get(mk, 1)
+        if isinstance(m_now, bool) or not isinstance(m_now, int | float):
+            continue
+        total = m_now * own
+        del d.params[k]
+        d.params[mk] = round(total) if abs(total - round(total)) < 1e-9 else total
+    outside: list[str] = []
+    depth = 0
+    has_end = False
+    for line in text.splitlines():
+        m = _SUBCKT_BLOCK_LINE.match(line)
+        if m:
+            depth += 1 if m.group(1).lower() == "subckt" else -1
+            depth = max(depth, 0)
+        elif not depth:
+            if line.strip().lower() == ".end":
+                has_end = True
+            else:
+                outside.append(line)
+    body = write_spice(flat).rstrip("\n")
+    return "\n".join([*outside, body, *([".end"] if has_end else [])]) + "\n", calls
