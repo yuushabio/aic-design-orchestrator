@@ -1168,15 +1168,32 @@ def _pairs(boxes, reach, test):
     return out
 
 
+def _covered(box, rects):
+    """True when the union of `rects` (x1, y1, x2, y2; integers) covers every point of `box`.
+    Abutting and overlapping rectangles join, as the strips of a routed wire do."""
+    x1, y1, x2, y2 = box
+    near = [r for r in rects if r[0] < x2 and r[2] > x1 and r[1] < y2 and r[3] > y1]
+    xs = sorted(set([x1, x2] + [v for r in near for v in (r[0], r[2]) if x1 < v < x2]))
+    for lo, hi in zip(xs, xs[1:]):
+        reach = y1  # the box is covered up to here in this x slab
+        for r in sorted((r for r in near if r[0] <= lo and r[2] >= hi), key=lambda r: r[1]):
+            if r[1] > reach:
+                return False
+            reach = max(reach, r[3])
+            if reach >= y2:
+                break
+        if reach < y2:
+            return False
+    return True
+
+
 def _enclosed(cut, metals, side, end):
-    """Some rectangle of `metals` encloses `cut` by `side` on all sides and by `end` on both ends
-    of one axis (the via end cap)."""
-    for m in metals:
-        lr = (cut[0] - m[0], m[2] - cut[2])
-        bt = (cut[1] - m[1], m[3] - cut[3])
-        if min(lr + bt) >= side and (min(lr) >= end or min(bt) >= end):
-            return True
-    return False
+    """The union of the rectangles `metals` encloses `cut` by `side` on all sides and by `end` on
+    both ends of one axis (the via end cap): the cut grown by `side` in one axis and by the larger
+    of `side` and `end` in the other lies completely inside the union."""
+    big = max(side, end)
+    return (_covered((cut[0] - big, cut[1] - side, cut[2] + big, cut[3] + side), metals)
+            or _covered((cut[0] - side, cut[1] - big, cut[2] + side, cut[3] + big), metals))
 
 
 def drop_redundant_vias(tech, new, pin_boxes, endcap=0):

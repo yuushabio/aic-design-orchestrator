@@ -252,6 +252,66 @@ def test_apply_refuses_unresolved_group_and_estimates_on_request() -> None:
         apply_to_problem(problem(), pl, "guess")
 
 
+def _group_cell_foreign(group: str, devices: list[str]) -> Placement:
+    """A foreign placement holding one unresolved group `group` of `devices` at (500, 700, MX)."""
+    return Placement(
+        placements=[PlacedInstance(name=group, x=500, y=700, orient="MX")],
+        source=PlacementSource(
+            backend="align",
+            dbu_per_um=1000,
+            devices={d: group for d in devices},
+            sizes={group: (6000, 3000)},
+            groups=[
+                PlacementGroup(
+                    name=group, devices=devices, x=500, y=700, w=6000, h=3000,
+                    orient="MX", resolved=False, method="unresolved",
+                )
+            ],
+        ),
+    )  # fmt: skip
+
+
+def _problem_of(names: list[str]) -> PlacementProblem:
+    blocks = {n: Block(name=n, width=3000, height=3000, orientations=["R0", "MX"]) for n in names}
+    return PlacementProblem(
+        name="c", tech=tech(), blocks=blocks,
+        instances=[InstanceDef(name=n, block=n) for n in names],
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("policy", ["refuse", "estimate"])
+@pytest.mark.parametrize("spelling", ["X_XM3_XM4", "x_xm3_xm4", "_XM3_XM4"])
+def test_apply_instance_that_is_the_group_cell_takes_its_position(
+    policy: str, spelling: str
+) -> None:
+    foreign = _group_cell_foreign("X_XM3_XM4", ["XM3", "XM4"])
+    prob = _problem_of([spelling])
+    applied = apply_to_problem(prob, foreign, policy)
+    p = applied.placement.placements[0]
+    assert (p.x, p.y, p.orient) == (500, 700, "MX")
+    assert not any("estimated" in m for m in applied.messages)
+
+
+@pytest.mark.parametrize("spelling", ["XM4", "xm4", "M4"])
+def test_apply_group_members_keep_refuse_and_estimate(spelling: str) -> None:
+    foreign = _group_cell_foreign("X_XM3_XM4", ["XM3", "XM4"])
+    prob = _problem_of([spelling])
+    with pytest.raises(HandoffError, match="in group X_XM3_XM4"):
+        apply_to_problem(prob, foreign)
+    applied = apply_to_problem(prob, foreign, "estimate")  # no bare ValueError for a spelling
+    assert any("estimated inside group X_XM3_XM4" in m for m in applied.messages)
+    assert applied.placement.placements[0].x == 500 + 3000
+
+
+def test_apply_group_named_like_one_of_its_members_is_still_a_member() -> None:
+    foreign = _group_cell_foreign("XM3", ["XM3", "XM4"])
+    prob = _problem_of(["XM3"])
+    with pytest.raises(HandoffError, match="XM3 .in group XM3."):
+        apply_to_problem(prob, foreign)
+    applied = apply_to_problem(prob, foreign, "estimate")
+    assert any("slot 1 of 2" in m for m in applied.messages)
+
+
 def test_apply_reports_devices_without_position_and_fixes_orientation() -> None:
     pl = per_device_placement({"XM1": (0, 0, "R90", 3000, 3000), "XM2": (4000, 0, "R0", 3, 3)})
     with pytest.raises(HandoffError, match="no position for XM3, XM4, XM5"):

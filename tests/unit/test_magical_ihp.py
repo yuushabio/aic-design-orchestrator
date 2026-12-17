@@ -790,6 +790,54 @@ def test_nothing_is_dropped_when_no_array_is_enclosed(host: Any) -> None:
     )
 
 
+def _strip_case(metal1: list[Any]) -> tuple[dict[Any, list[Any]], list[Any]]:
+    """Two Via1 cuts 40 nm apart; the Metal2 encloses both, the Metal1 (given) is what varies."""
+    new: dict[Any, list[Any]] = {
+        (19, 0): [(1000, 1000, 1190, 1190), (1040, 1000, 1230, 1190)],
+        (8, 0): metal1,
+        (10, 0): [(900, 900, 1330, 1290)],
+    }
+    return new, [("n", "Metal1", {"x1": 1000, "y1": 1000, "x2": 1100, "y2": 1100})]
+
+
+def test_enclosure_is_checked_against_the_union_of_abutting_strips(host: Any) -> None:
+    # No single Metal1 rectangle encloses the right cut (1040..1230 x 1000..1190) but three
+    # abutting / overlapping strips do; the other cut is enclosed by the whole union too.
+    strips = [(900, 900, 1330, 1000), (900, 1000, 1000, 1290), (1000, 1000, 1330, 1100),
+              (1020, 1090, 1330, 1290)]  # fmt: skip
+    new, pins = _strip_case(strips)
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert len(dropped[(19, 0)]) == 1 and len(out[(19, 0)]) == 1
+    assert len(msgs) == 1 and msgs[0].startswith("removed")
+
+
+def test_a_gap_in_the_union_still_refuses_with_the_warning(host: Any) -> None:
+    strips = [(900, 900, 1330, 1000), (900, 1000, 1330, 1100),
+              (900, 1110, 1330, 1290)]  # fmt: skip  # 10 nm gap between the 2nd and 3rd strip
+    new, pins = _strip_case(strips)
+    out, msgs, dropped = host.drop_redundant_vias(_tech_dict(), new, pins, 0)
+    assert out is new and dropped == {}
+    assert len(msgs) == 1 and msgs[0].startswith("warning")
+    assert "is not enclosed by Metal1" in msgs[0]
+
+
+def test_enclosed_union_helper_exact_cases(host: Any) -> None:
+    cut = (100, 100, 200, 200)
+    one = [(90, 90, 210, 210)]
+    assert host._enclosed(cut, one, 10, 10)
+    assert not host._enclosed(cut, one, 11, 11)
+    assert host._enclosed(cut, one, 10, 5)  # end smaller than side: side rules all round
+    assert not host._enclosed(cut, [(90, 90, 210, 209)], 10, 10)
+    # end cap on one axis only: x grown by 30, y by 10
+    assert host._enclosed(cut, [(70, 90, 230, 210)], 10, 30)
+    assert host._enclosed(cut, [(90, 70, 210, 230)], 10, 30)
+    assert not host._enclosed(cut, [], 10, 10)
+    # union of an L of strips with a one-unit hole is refused; closing the hole accepts it
+    ring = [(90, 90, 210, 150), (90, 150, 150, 210), (151, 150, 210, 210)]
+    assert not host._enclosed(cut, ring, 10, 10)
+    assert host._enclosed(cut, [*ring, (150, 150, 151, 210)], 10, 10)
+
+
 def test_extraction_keeps_the_pad_of_a_dropped_array_a_pad(host: Any) -> None:
     new, pins = _mirrored_pair()
     tech = _tech_dict()

@@ -141,10 +141,11 @@ def apply_to_problem(
 ) -> Applied:
     """Per-device positions of `problem`'s instances taken from a placement of another backend.
 
-    Devices the foreign placement holds in a group whose members it could not resolve are
-    refused (`group_policy="refuse"`) or spread over the group's box in listed order
-    (`"estimate"`, marked in the messages). Orientations the target block does not allow become
-    R0. Raises `HandoffError` listing everything that cannot be mapped.
+    An instance that is the placed entry itself (the whole group as one cell) takes the entry's
+    position and orientation exactly. Devices the foreign placement holds in a group whose
+    members it could not resolve are refused (`group_policy="refuse"`) or spread over the group's
+    box in listed order (`"estimate"`, marked in the messages). Orientations the target block
+    does not allow become R0. Raises `HandoffError` listing everything that cannot be mapped.
 
     When the foreign `source.shapes_checked` is set and `shape_boxes` are given, overlaps are
     those of the device shape boxes (the producer already keeps the shapes apart), not of the
@@ -178,12 +179,18 @@ def apply_to_problem(
             continue
         x, y, orient = pl.x, pl.y, pl.orient
         grp = groups.get(entry)
-        if grp is not None and not grp.resolved:
+        spell = _spellings(inst.name)
+        slots = [_key(d) for d in grp.devices] if grp is not None else []
+        # An instance that is the placed entry itself (the producer placed the whole group as
+        # one cell and the target adopted that cell) takes the entry's position as it is, unless
+        # it is also a member of the group (a group named like one of its devices).
+        whole = _key(entry) in spell and not any(c in slots for c in spell)
+        if grp is not None and not grp.resolved and not whole:
             if group_policy == "refuse":
                 refused.append(f"{inst.name} (in group {grp.name})")
                 continue
             n = max(len(grp.devices), 1)
-            idx = [_key(d) for d in grp.devices].index(_key(inst.name))
+            idx = next((slots.index(c) for c in spell if c in slots), 0)
             x, y, orient = pl.x + round(idx * (grp.w or 0) / n), pl.y, pl.orient
             msgs.append(
                 f"{inst.name}: position estimated inside group {grp.name} "

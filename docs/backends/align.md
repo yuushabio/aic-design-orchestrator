@@ -192,7 +192,9 @@ is MY), the box from the leaf `bbox`, and `dbu_per_um = 1000 * ScaleFactor` of t
 are ALIGN's (`X_XM1_XM2`); `source.devices` maps the netlist devices to them. A primitive can hold
 several devices (a differential pair, a mirror); ALIGN gives no offsets inside it, so such a group
 is *unresolved* (`resolved: false`). A router that needs per-device positions refuses it or, with
-`group_policy=estimate`, spreads the members over the primitive's box. On ota5 (quantized): XM1+XM2
+`group_policy=estimate`, spreads the members over the primitive's box. A router that works on
+ALIGN's device library (native on `cell -b align`) has the primitive itself as its instance, which
+takes the primitive's position and orientation exactly; the policy is not consulted then. On ota5 (quantized): XM1+XM2
 and XM3+XM4 are groups, XM5 is a primitive of its own. ALIGN itself only routes its own placement
 run (`layout.route` needs the `align_run` ref); native and AICL can route this placement
 (`placement_from`; AICL on ALIGN's own cells through the device library above, native on its own

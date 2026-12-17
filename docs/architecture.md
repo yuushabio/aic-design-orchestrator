@@ -212,7 +212,10 @@ the device groups) and returns it as an artifact of kind `placement`. The job's 
   the canvas, `method: split`) and *unresolved* when only the group has a position (ALIGN: it
   gives no offsets inside a primitive). A consumer that needs per-device positions refuses an
   unresolved group with a message, or spreads the members over the group's box when asked
-  (`options.group_policy=estimate`, marked in the messages).
+  (`options.group_policy=estimate`, marked in the messages). A target instance that is the placed
+  group cell itself (native on ALIGN's device library: the instance is the primitive `X_XM1_XM2`)
+  takes the cell's position and orientation exactly under both policies; only the member devices
+  of the group are refused or estimated.
 - **Position convention.** `placement.json` positions are the lower-left of the oriented box
   `[0,w]x[0,h]` from the device cell origin (margin included). AICL positions an abstract by the
   lower-left of its shapes, so native -> AICL converts with the library cell shape boxes
